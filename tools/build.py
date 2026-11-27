@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""단일 파일 PWA 빌드: shell.html + app.js + icon-512.png → index.html
+
+- 아이콘은 data URL 로 심어 apple-touch-icon 에 넣고,
+- 같은 아이콘을 품은 manifest 도 data URL 로 심습니다(외부 파일/CDN 의존 없음).
+"""
+import base64
+import json
+import pathlib
+import re
+
+TOOLS = pathlib.Path(__file__).resolve().parent
+ROOT = TOOLS.parent
+SHELL = TOOLS / "shell.html"
+APPJS = TOOLS / "app.js"
+ICON = ROOT / "icon-512.png"
+OUT = ROOT / "index.html"
+
+
+def main():
+    html = SHELL.read_text(encoding="utf-8")
+
+    # apple-touch-icon 만 남기고 중복 favicon 링크는 제거
+    html = re.sub(r'\n<link rel="icon"[^>]*>', "", html)
+
+    icon_b64 = base64.b64encode(ICON.read_bytes()).decode("ascii")
+    icon_url = "data:image/png;base64," + icon_b64
+
+    manifest = {
+        "name": "우리 고양이 건강수첩",
+        "short_name": "고양이수첩",
+        "description": "감자·맛동산·식사·음수량·특이사항을 하루 한 장으로 남기고 남편과 실시간으로 함께 보는 고양이 건강 기록",
+        "lang": "ko",
+        "start_url": ".",
+        "scope": ".",
+        "display": "standalone",
+        "orientation": "portrait",
+        "background_color": "#F2F4F6",
+        "theme_color": "#F2F4F6",
+        "categories": ["health", "lifestyle"],
+        "icons": [
+            {"src": icon_url, "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+        ],
+    }
+    manifest_b64 = base64.b64encode(
+        json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ).decode("ascii")
+
+    html = html.replace("__ICON_DATA__", icon_url)
+    html = html.replace("__MANIFEST_DATA__", "data:application/json;base64," + manifest_b64)
+    html = html.replace("/*__APP_JS__*/", APPJS.read_text(encoding="utf-8"))
+
+    OUT.write_text(html, encoding="utf-8")
+    print("built:", OUT.name, len(html), "bytes")
+
+
+if __name__ == "__main__":
+    main()
