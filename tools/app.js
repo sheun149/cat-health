@@ -10,6 +10,7 @@
   var SHARE_KEY = 'cat-health:share:v1';
   var META_KEY = 'cat-health:meta:v1';
   var SHARE_TABLE = 'cat_health_rooms';
+  var VET_KEY = 'cat-health:vet:v1';
   var POLL_MS = 15000;
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -41,6 +42,15 @@
     { k: 'hiding', l: '숨음', s: '숨', ico: 'home' },
     { k: 'cough', l: '기침·재채기', s: '기침', ico: 'pulse' },
     { k: 'discharge', l: '눈·코 분비물', s: '분비', ico: 'drop' }
+  ];
+
+  /* 병원 방문 이유 */
+  var VET_REASONS = [
+    { k: 'vac', l: '예방접종', tone: 'vac' },
+    { k: 'check', l: '정기검진', tone: 'check' },
+    { k: 'digest', l: '소화기', tone: 'digest' },
+    { k: 'skin', l: '피부/귀', tone: 'skin' },
+    { k: 'etc', l: '기타', tone: 'etc' }
   ];
 
   /* ── 아이콘 (토스 라인 스타일) ───────────────────────────── */
@@ -75,7 +85,10 @@
     pulse: SVG_OPEN + '<path d="M3.6 12h3.2l1.8-4.4 3 8.8 1.8-5.4 1.4 2h5.6"/></svg>',
     info: SVG_OPEN + '<circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.2"/><circle cx="12" cy="8.1" r=".9" fill="currentColor" stroke="none"/></svg>',
     lock: SVG_OPEN + '<rect x="4.8" y="10.4" width="14.4" height="10" rx="3"/><path d="M8.4 10.4V7.8a3.6 3.6 0 0 1 7.2 0v2.6"/></svg>',
-    spark: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6c.7 4.6 2.8 6.7 7.4 7.4-4.6.7-6.7 2.8-7.4 7.4-.7-4.6-2.8-6.7-7.4-7.4 4.6-.7 6.7-2.8 7.4-7.4Z"/></svg>'
+    spark: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6c.7 4.6 2.8 6.7 7.4 7.4-4.6.7-6.7 2.8-7.4 7.4-.7-4.6-2.8-6.7-7.4-7.4 4.6-.7 6.7-2.8 7.4-7.4Z"/></svg>',
+    hosp: SVG_OPEN + '<rect x="3.9" y="3.9" width="16.2" height="16.2" rx="5"/><path d="M12 8.4v7.2M8.4 12h7.2"/></svg>',
+    pill: SVG_OPEN + '<rect x="2.9" y="7.6" width="18.2" height="8.8" rx="4.4" transform="rotate(-38 12 12)"/><path d="M9.5 9.6l4.9 4.9"/></svg>',
+    won: SVG_OPEN + '<path d="M5.6 6.8 8.4 16.4l3.6-6.8 3.6 6.8 2.8-9.6"/><path d="M6.6 17.6h10.8"/></svg>'
   };
 
   /* ── 귀여운 미니 일러스트 ─────────────────────────────────── */
@@ -182,7 +195,9 @@
     range: 7,
     viewMonth: monthKey(todayKey()),
     updatedAt: 0,
-    bump: null
+    bump: null,
+    vets: [],
+    vFilter: 'all'
   };
 
   var share = { url: '', key: '', room: '', enabled: false, status: '', error: false, connecting: false, lastSync: 0 };
@@ -207,6 +222,15 @@
       }
     }
   } catch (e) { /* 무시 */ }
+
+  try {
+    var rawV = localStorage.getItem(VET_KEY);
+    if (rawV) {
+      var vArr = JSON.parse(rawV);
+      if (Array.isArray(vArr)) state.vets = vArr.filter(function (v) { return v && typeof v === 'object'; }).map(normVet);
+    }
+  } catch (e) { /* 무시 */ }
+  /* 병원 기록은 수현님이 직접 남긴 것만 · 샘플은 넣지 않습니다 */
 
   try {
     var rawM = localStorage.getItem(META_KEY);
@@ -244,6 +268,95 @@
     return out;
   }
   function entry(k) { return norm(state.entries[k]); }
+
+  /* ── 병원 기록 데이터 ────────────────────────────────── */
+  function normVet(v) {
+    v = v && typeof v === 'object' ? v : {};
+    var date = /^\d{4}-\d{2}-\d{2}$/.test(String(v.date || '')) ? String(v.date) : todayKey();
+    var next = /^\d{4}-\d{2}-\d{2}$/.test(String(v.next || '')) ? String(v.next) : '';
+    var reason = 'etc';
+    for (var i = 0; i < VET_REASONS.length; i++) if (VET_REASONS[i].k === v.reason) reason = v.reason;
+    return {
+      id: String(v.id || ('v' + Math.random().toString(36).slice(2, 9))),
+      date: date,
+      hosp: String(v.hosp || '').trim(),
+      reason: reason,
+      diag: String(v.diag || ''),
+      note: String(v.note || ''),
+      meds: String(v.meds || ''),
+      fee: Math.max(0, parseInt(v.fee, 10) || 0),
+      next: next,
+      nextLabel: String(v.nextLabel || '')
+    };
+  }
+  function persistVets() {
+    try { localStorage.setItem(VET_KEY, JSON.stringify(state.vets)); } catch (e) { }
+  }
+  /* 병원 기록 저장 · 가족 공유가 켜져 있으면 바로 올라가게 */
+  function saveVets() {
+    persistVets();
+    state.updatedAt = Date.now();
+    persistMeta();
+    schedulePush();
+  }
+  function vetIdMap(list) {
+    var m = {};
+    (list || []).forEach(function (v) { if (v && v.id) m[v.id] = true; });
+    return m;
+  }
+  /* 병원 기록 병합: id가 같은 기록은 그대로 두고, 없는 기록만 더해요 */
+  function mergeVets(incoming) {
+    if (!Array.isArray(incoming)) return 0;
+    var seen = vetIdMap(state.vets);
+    var added = 0;
+    incoming.forEach(function (raw) {
+      var v = normVet(raw);
+      if (!v.hosp || seen[v.id]) return;
+      state.vets.push(v);
+      seen[v.id] = true;
+      added++;
+    });
+    if (added) persistVets();
+    return added;
+  }
+  function vetSorted() {
+    return state.vets.slice().sort(function (a, b) {
+      return a.date < b.date ? 1 : a.date > b.date ? -1 : 0;
+    });
+  }
+  function vetNext() {
+    var t = todayKey(), best = null;
+    state.vets.forEach(function (v) {
+      if (!v.next || v.next < t) return;
+      if (!best || v.next < best.next) best = v;
+    });
+    return best;
+  }
+  function vetYearSum(y) {
+    var fee = 0, count = 0;
+    state.vets.forEach(function (v) {
+      if (String(v.date).slice(0, 4) === String(y)) { fee += v.fee || 0; count++; }
+    });
+    return { fee: fee, count: count };
+  }
+  function vetTag(k) {
+    for (var i = 0; i < VET_REASONS.length; i++) if (VET_REASONS[i].k === k) return VET_REASONS[i];
+    return VET_REASONS[VET_REASONS.length - 1];
+  }
+  function won(n) { return (Math.round(Number(n) || 0)).toLocaleString('ko-KR'); }
+  function ddayText(k) {
+    var n = Math.round((parseKey(k).getTime() - parseKey(todayKey()).getTime()) / 86400000);
+    if (n === 0) return 'D-day';
+    return n > 0 ? 'D-' + n : 'D+' + (0 - n);
+  }
+  function agoText(k) {
+    var n = Math.round((parseKey(todayKey()).getTime() - parseKey(k).getTime()) / 86400000);
+    if (n <= 0) return '오늘';
+    if (n === 1) return '어제';
+    if (n < 30) return n + '일 전';
+    if (n < 365) return Math.max(1, Math.round(n / 30)) + '개월 전';
+    return Math.round(n / 365) + '년 전';
+  }
 
   function persistEntries() {
     try { localStorage.setItem(STORE, JSON.stringify(state.entries)); }
@@ -484,7 +597,7 @@
     var ts = state.updatedAt || Date.now();
     return {
       id: share.room,
-      data: { app: 'cat-health', v: 2, entries: state.entries, profile: state.profile, updatedAt: ts },
+      data: { app: 'cat-health', v: 2, entries: state.entries, profile: state.profile, vets: state.vets, updatedAt: ts },
       updated_at: new Date(ts).toISOString()
     };
   }
@@ -558,16 +671,22 @@
     if (Array.isArray(v)) return '[' + v.map(stableVal).join(',') + ']';
     return JSON.stringify(v);
   }
-  function contentSig(entries, profile) {
+  function vetSig(vets) {
+    return (Array.isArray(vets) ? vets : []).slice()
+      .sort(function (a, b) { return String(a && a.id) < String(b && b.id) ? -1 : String(a && a.id) > String(b && b.id) ? 1 : 0; })
+      .map(function (v) { return stableVal(v); }).join('|');
+  }
+  function contentSig(entries, profile, vets) {
     var e = entries || {};
     return Object.keys(e).sort().filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); })
-      .map(function (k) { return k + stableVal(e[k]); }).join('|') + '#' + stableVal(profile || {});
+      .map(function (k) { return k + stableVal(e[k]); }).join('|') + '#' + stableVal(profile || {}) +
+      '#vet' + vetSig(vets);
   }
 
   /* 원격 내용을 이 기기에 합칩니다. 반환값: 이 기기에만 있던 내용이 있어 다시 올려야 하면 true */
   function adoptRemote(remote, quiet) {
     if (!remote) return false;
-    var remoteSig = contentSig(remote.entries, remote.profile);
+    var remoteSig = contentSig(remote.entries, remote.profile, remote.vets);
     var rent = remote.entries || {};
     Object.keys(rent).forEach(function (k) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
@@ -585,7 +704,9 @@
       };
       try { localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile)); } catch (e) { }
     }
-    var extra = contentSig(state.entries, state.profile) !== remoteSig;
+    /* 병원 기록도 id 기준으로 합칩니다 (방에만 있는 기록이 들어와요) */
+    mergeVets(remote.vets);
+    var extra = contentSig(state.entries, state.profile, state.vets) !== remoteSig;
     state.updatedAt = remoteTime(remote) || Date.now();
     if (extra) state.updatedAt = Date.now();
     persistMeta();
@@ -666,6 +787,8 @@
         return true;
       }
       if (remoteN === 0) {
+        /* 방에 병원 기록만 있을 수 있으니, 덮어쓰기 전에 합쳐 둡니다 */
+        mergeVets(remote.vets);
         return syncPush(true).then(function (ok) {
           share.connecting = false;
           if (ok) setShareStatus('연결됨 · 이 기기 기록을 방 "' + share.room + '"에 올렸어요');
@@ -675,7 +798,11 @@
       }
       share.connecting = false;
       pendingRemote = remote;
-      pendingMeta = { localN: localN, remoteN: remoteN };
+      pendingMeta = {
+        localN: localN, remoteN: remoteN,
+        localVets: state.vets.length,
+        remoteVets: Array.isArray(remote.vets) ? remote.vets.length : 0
+      };
       setShareStatus('이 방에는 이미 기록 ' + remoteN + '일이 있어요 · 아래에서 골라 주세요');
       renderSoon();
       openSheet(pendingMeta);
@@ -696,9 +823,12 @@
     var bg = document.getElementById('sheetBg');
     var sh = document.getElementById('sheet');
     if (!bg || !sh) return;
+    sh.className = 'sheet';
     sh.innerHTML =
       '<h3>이 방에는 이미 기록이 있어요</h3>' +
       '<p>방 “' + esc(share.room) + '”에 <b>' + meta.remoteN + '일</b> 기록, 이 기기에 <b>' + meta.localN + '일</b> 기록이 있어요.' +
+      ((meta.remoteVets || meta.localVets) ?
+        ' 병원 기록도 방 <b>' + (meta.remoteVets || 0) + '건</b> · 이 기기 <b>' + (meta.localVets || 0) + '건</b>이 있어요.' : '') +
       ' 불러오면 두 기록을 날짜별로 합쳐요. 덮어쓰이는 기록은 없어요.</p>' +
       '<div class="btnrow">' +
         '<button type="button" class="btn primary" data-act="shareAdopt">방 기록 불러오기</button>' +
@@ -732,6 +862,10 @@
     } else if (state.tab === 'calendar') {
       left = '<span class="date">한 달 한눈에 · ' + fmtMonth(state.viewMonth) + '</span>';
       head = '<h1>한 달 기록을<br><span class="accent">한눈에 봐요</span></h1>';
+    } else if (state.tab === 'vet') {
+      var nx = vetNext();
+      left = '<span class="date">병원 기록 · ' + (nx ? '다음 예약 ' + ddayText(nx.next) : '올해 ' + vetYearSum(new Date().getFullYear()).count + '번 방문') + '</span>';
+      head = '<h1>병원 다녀온 날도<br><span class="accent">한 곳에 모아요</span></h1>';
     } else {
       left = '<span class="date">프로필 · 백업 · 가족 공유</span>';
       head = '<h1>' + esc(name) + '<br><span class="accent">우리 고양이</span></h1>';
@@ -750,7 +884,7 @@
   }
 
   function renderTabbar() {
-    var tabs = [['today', '오늘', 'note'], ['trend', '추이', 'chart'], ['calendar', '달력', 'calendar'], ['settings', '설정', 'gear']];
+    var tabs = [['today', '오늘', 'note'], ['calendar', '달력', 'calendar'], ['trend', '추이', 'chart'], ['vet', '병원', 'hosp'], ['settings', '설정', 'gear']];
     document.getElementById('tabbar').innerHTML = tabs.map(function (t) {
       var on = state.tab === t[0];
       return '<button type="button" class="tab' + (on ? ' on' : '') + '" data-act="tab" data-v="' + t[0] + '"' +
@@ -1387,6 +1521,238 @@
       '<p class="disclaimer">이 수첩은 진단을 대신하지 않아요.<br>급격한 변화가 있으면 동물병원에 문의해 주세요.</p>';
   }
 
+  function vetTagHTML(v) {
+    var tg = vetTag(v.reason);
+    return '<span class="vtag ' + tg.tone + '">' + tg.l + '</span>';
+  }
+
+  function vetBannerHTML() {
+    var nx = vetNext();
+    var y = new Date().getFullYear();
+    var ys = vetYearSum(y);
+    var top;
+    if (nx) {
+      top = '<div class="vnext-top"><span class="vnext-ico">' + I.calendar + '</span>' +
+          '<span class="vnext-eyebrow">다음 예약</span>' +
+          '<span class="dday">' + ddayText(nx.next) + '</span></div>' +
+        '<div class="vnext-title">' + esc(nx.nextLabel || (vetTag(nx.reason).l + ' 예약')) + '</div>' +
+        '<div class="vnext-when">' + fmtMD(nx.next) + ' ' + fmtDow(nx.next) + ' · ' + esc(nx.hosp) + '</div>';
+    } else {
+      top = '<div class="vnext-top"><span class="vnext-ico">' + I.calendar + '</span>' +
+          '<span class="vnext-eyebrow">다음 예약</span></div>' +
+        '<div class="vnext-title">예정된 병원 방문이 없어요</div>' +
+        '<div class="vnext-when">다음 접종·재진 날짜를 남겨두면 여기에 떠요</div>';
+    }
+    return '<section class="card vet-next">' + top +
+      '<div class="vnext-sum"><span class="vsum-l">' + y + '년 병원비</span>' +
+        '<b>' + won(ys.fee) + '원</b>' +
+        '<span class="vsum-n">' + ys.count + '회 방문</span></div></section>';
+  }
+
+  function vetFilterHTML() {
+    var rows = [{ k: 'all', l: '전체' }].concat(VET_REASONS);
+    return '<div class="vfilter">' + rows.map(function (r) {
+      var on = state.vFilter === r.k;
+      return '<button type="button" class="vchip' + (on ? ' on' : '') + '" data-act="vetFilter" data-v="' + r.k + '"' +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '">' + r.l + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function vetCardHTML(v) {
+    var d = parseKey(v.date);
+    return '<article class="vcard">' +
+      '<div class="vcard-hd">' +
+        '<div class="vdate' + (v.date === todayKey() ? ' today' : '') + '">' +
+          '<b>' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + '</b><span>' + WD[d.getDay()] + '요일</span></div>' +
+        '<div class="vhosp"><b>' + esc(v.hosp) + '</b><span>' + agoText(v.date) + '</span></div>' +
+        vetTagHTML(v) +
+      '</div>' +
+      '<p class="vdiag">' + esc(v.diag) + '</p>' +
+      (v.note ? '<p class="vnote">' + esc(v.note) + '</p>' : '') +
+      '<div class="vmeta">' +
+        '<span class="m' + (v.meds ? '' : ' mute') + '">' + I.pill + (v.meds ? esc(v.meds) : '처방약 없음') + '</span>' +
+        '<span class="m fee">' + I.won + won(v.fee) + '원</span>' +
+      '</div>' +
+      (v.next ? '<div class="vnextline">' + I.calendar + '<span>다음 예정 <b>' + fmtShort(v.next) + '</b> · ' + esc(v.nextLabel || '다음 방문') + '</span><em>' + ddayText(v.next) + '</em></div>' : '') +
+    '</article>';
+  }
+
+  /* 병원 탭 화면 (추이 탭의 수의사용 요약 vetHTML 과 이름이 겹치지 않게) */
+  function vetTabHTML() {
+    var list = vetSorted();
+    var filtered = list.filter(function (v) { return state.vFilter === 'all' || v.reason === state.vFilter; });
+    var body = '', lastMonth = '';
+    filtered.forEach(function (v) {
+      var m = monthKey(v.date);
+      if (m !== lastMonth) {
+        var dd = parseKey(v.date);
+        body += '<div class="vsep"><span>' + dd.getFullYear() + '년 ' + (dd.getMonth() + 1) + '월</span><i></i></div>';
+        lastMonth = m;
+      }
+      body += vetCardHTML(v);
+    });
+    if (!state.vets.length) {
+      /* 기록 0건 · 처음 쓰는 사람에게는 깔끔한 시작 카드만 */
+      body = '<section class="card empty">' +
+        '<span class="em">' + I.hosp + '</span>' +
+        '<p>아직 병원 기록이 없어요<br><b>+ 기록</b>으로 첫 진료를 남겨보세요</p></section>';
+    } else if (!filtered.length) {
+      body = '<section class="card empty">' +
+        '<span class="em">' + I.hosp + '</span>' +
+        '<p>이 이유로 남긴 병원 기록이 아직 없어요<br>위 <b>+ 기록</b> 버튼으로 남겨보세요</p></section>';
+    }
+    return vetBannerHTML() +
+      vetFilterHTML() +
+      '<div class="vsec"><span class="vsec-t">다녀온 기록</span><span class="vsec-n">' + filtered.length + '건</span>' +
+        '<button type="button" class="vadd" data-act="vetNew">' + I.plus + '기록</button></div>' +
+      body +
+      '<button type="button" class="vlink" data-act="vetTrend">' +
+        '<span>' + I.chart + '<span><b>병원에 보여줄 요약</b><em>최근 7일 흐름 · 추이 탭</em></span></span>' + I.chevR +
+      '</button>' +
+      '<p class="vdisclaimer">진료 기록은 참고용이에요.<br>처방과 투약은 수의사 선생님 지시를 따라 주세요.</p>';
+  }
+
+  /* ── 병원 기록 시트 ──────────────────────────────────────── */
+  function vetSheetHTML() {
+    var hist = {}, latest = {};
+    vetSorted().forEach(function (v) {
+      if (!v.hosp) return;
+      hist[v.hosp] = (hist[v.hosp] || 0) + 1;
+      if (!latest[v.hosp]) latest[v.hosp] = v.date;
+    });
+    var quick = Object.keys(hist).sort(function (a, b) {
+      return hist[b] - hist[a] || (latest[a] < latest[b] ? 1 : -1);
+    }).slice(0, 3);
+    return '<div class="grab" aria-hidden="true"></div>' +
+      '<div class="vsheet-hd"><div><h3>병원 기록 추가</h3>' +
+        '<p>' + esc(state.profile.name || '고양이') + '의 진료를 남겨두면 다음에 또 쓸 수 있어요</p></div>' +
+        '<button type="button" class="xbtn" data-act="vetClose" aria-label="닫기">' + I.x + '</button></div>' +
+
+      '<div class="vfield">' +
+        '<div class="vlabel">병원</div>' +
+        '<input class="vinput" id="vsHosp" placeholder="병원 이름" autocomplete="off">' +
+        (quick.length ? '<div class="vquick">' + quick.map(function (h) {
+          return '<button type="button" data-act="vetPickHosp" data-v="' + esc(h) + '">' + esc(h) + '</button>';
+        }).join('') + '</div>' : '') +
+      '</div>' +
+
+      '<div class="vfield vtwo">' +
+        '<div><div class="vlabel">방문 날짜</div>' +
+          '<div class="vdatefield"><input id="vsDate" type="date" value="' + todayKey() + '" max="' + todayKey() + '" aria-label="방문 날짜">' +
+            '<span class="datetext" id="vsDateText">' + fmtFull(todayKey()) + '</span>' + I.calendar + '</div></div>' +
+        '<div><div class="vlabel">다음 예정일<span class="opt">선택</span></div>' +
+          '<div class="vdatefield"><input id="vsNext" type="date" min="' + todayKey() + '" aria-label="다음 예정일">' +
+            '<span class="datetext ph" id="vsNextText">아직 없어요</span>' + I.calendar + '</div></div>' +
+      '</div>' +
+
+      '<div class="vfield">' +
+        '<div class="vlabel">방문 이유</div>' +
+        '<div class="vtags" id="vsTags">' + VET_REASONS.map(function (r) {
+          return '<button type="button" class="vt ' + r.tone + '" data-act="vetReason" data-v="' + r.k + '" aria-pressed="false">' + r.l + '</button>';
+        }).join('') + '</div>' +
+      '</div>' +
+
+      '<div class="vfield">' +
+        '<div class="vlabel">진료 내용 · 수의사 소견</div>' +
+        '<textarea class="vtextarea" id="vsDiag" rows="3" maxlength="300" placeholder="예: 종합백신 1차 · 이상 반응 없음"></textarea>' +
+      '</div>' +
+
+      '<div class="vfield vtwo">' +
+        '<div><div class="vlabel">처방약<span class="opt">선택</span></div>' +
+          '<input class="vinput" id="vsMeds" placeholder="예: 오메프라졸 5일분" autocomplete="off"></div>' +
+        '<div><div class="vlabel">진료비<span class="opt">선택</span></div>' +
+          '<div class="vfeewrap"><input class="vinput" id="vsFee" inputmode="numeric" placeholder="0" autocomplete="off"><span>원</span></div></div>' +
+      '</div>' +
+
+      '<button type="button" class="btn primary block" data-act="vetSave">' + I.check + '기록 저장</button>' +
+      '<button type="button" class="close" data-act="vetClose">취소</button>';
+  }
+
+  function openVetSheet() {
+    var el = document.getElementById('sheet');
+    el.className = 'sheet vetsheet';
+    el.innerHTML = vetSheetHTML();
+    var bg = document.getElementById('sheetBg');
+    bg.classList.add('show');
+    bg.setAttribute('aria-hidden', 'false');
+
+    var dIn = document.getElementById('vsDate'), dTxt = document.getElementById('vsDateText');
+    if (dIn) {
+      dIn.addEventListener('click', function () { try { if (this.showPicker) this.showPicker(); } catch (e) { } });
+      dIn.addEventListener('change', function () {
+        if (!this.value) { this.value = todayKey(); return; }
+        dTxt.textContent = fmtFull(this.value);
+        dTxt.classList.remove('ph');
+        var nIn = document.getElementById('vsNext');
+        if (nIn) nIn.min = this.value;
+      });
+    }
+    var nIn = document.getElementById('vsNext'), nTxt = document.getElementById('vsNextText');
+    if (nIn) {
+      nIn.addEventListener('click', function () { try { if (this.showPicker) this.showPicker(); } catch (e) { } });
+      nIn.addEventListener('change', function () {
+        nTxt.textContent = this.value ? fmtFull(this.value) : '아직 없어요';
+        nTxt.classList.toggle('ph', !this.value);
+      });
+    }
+    var feeIn = document.getElementById('vsFee');
+    if (feeIn) {
+      feeIn.addEventListener('input', function () {
+        var dig = this.value.replace(/[^\d]/g, '').slice(0, 8);
+        this.value = dig ? Number(dig).toLocaleString('ko-KR') : '';
+      });
+    }
+    var hospIn = document.getElementById('vsHosp');
+    if (hospIn) hospIn.addEventListener('input', clearQuick);
+  }
+
+  function clearQuick() {
+    var q = document.querySelectorAll('.vquick button.on');
+    for (var i = 0; i < q.length; i++) q[i].classList.remove('on');
+  }
+
+  function pickVetReason(k, btn) {
+    var wrap = document.getElementById('vsTags');
+    if (!wrap) return;
+    var all = wrap.querySelectorAll('.vt');
+    for (var i = 0; i < all.length; i++) {
+      var on = all[i] === btn;
+      all[i].classList.toggle('on', on);
+      all[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function saveVet() {
+    var hosp = (document.getElementById('vsHosp') || {}).value || '';
+    var date = (document.getElementById('vsDate') || {}).value || todayKey();
+    var diag = ((document.getElementById('vsDiag') || {}).value || '').trim();
+    var note = '';
+    var meds = ((document.getElementById('vsMeds') || {}).value || '').trim();
+    var feeRaw = String((document.getElementById('vsFee') || {}).value || '').replace(/[^\d]/g, '');
+    var next = (document.getElementById('vsNext') || {}).value || '';
+    var reasonBtn = document.querySelector('#vsTags .vt.on');
+    hosp = hosp.trim();
+    if (!hosp) { toast('병원 이름을 넣어 주세요'); return; }
+    if (!reasonBtn) { toast('방문 이유를 하나 골라 주세요'); return; }
+    if (!diag) { toast('진료 내용을 한 줄 적어 주세요'); return; }
+    var reason = reasonBtn.getAttribute('data-v');
+    /* 진료 내용 첫 줄을 소견, 나머지를 메모로 나눠 담아요 */
+    var parts = diag.split(/\n+/);
+    var head = parts.shift();
+    note = parts.join(' ').trim();
+    state.vets.push(normVet({
+      id: 'v' + Date.now(), date: date, hosp: hosp, reason: reason,
+      diag: head, note: note, meds: meds, fee: parseInt(feeRaw, 10) || 0,
+      next: next, nextLabel: next ? vetTag(reason).l + ' 예약' : ''
+    }));
+    saveVets();
+    closeSheet();
+    state.tab = 'vet';
+    state.vFilter = 'all';
+    render({ top: true });
+    toast('병원 기록을 저장했어요');
+  }
+
   /* ── 렌더 ────────────────────────────────────────────────── */
   var pendingRender = false;
   function isEditing() {
@@ -1406,6 +1772,7 @@
     if (state.tab === 'today') view.innerHTML = todayHTML();
     else if (state.tab === 'trend') view.innerHTML = trendHTML();
     else if (state.tab === 'calendar') view.innerHTML = calendarHTML();
+    else if (state.tab === 'vet') view.innerHTML = vetTabHTML();
     else view.innerHTML = settingsHTML();
     wire();
     if (state.bump) {
@@ -1539,7 +1906,7 @@
   function exportData() {
     var data = {
       app: 'cat-health', v: 2, exportedAt: new Date().toISOString(),
-      profile: state.profile, entries: state.entries
+      profile: state.profile, entries: state.entries, vets: state.vets
     };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
@@ -1567,7 +1934,9 @@
             n++;
           }
         });
-        if (!n) throw new Error('기록 없음');
+        /* v2 백업에는 vets가 없을 수도 있어요 (예전 파일도 그대로 읽힙니다) */
+        var nv = (obj && Object.prototype.hasOwnProperty.call(obj, 'vets')) ? mergeVets(obj.vets) : 0;
+        if (!n && !nv) throw new Error('기록 없음');
         if (obj && obj.profile && typeof obj.profile === 'object') {
           state.profile = Object.assign({}, state.profile, {
             name: typeof obj.profile.name === 'string' && obj.profile.name ? obj.profile.name : state.profile.name,
@@ -1579,7 +1948,9 @@
         }
         save();
         render({ top: true });
-        toast(n + '일 기록을 불러왔어요');
+        toast(n && nv ? n + '일 기록과 병원 ' + nv + '건, 바로 불러왔어요' :
+          n ? n + '일 기록을 불러왔어요' :
+          nv ? '병원 기록 ' + nv + '건을 불러왔어요' : '새로 더할 기록이 없어요');
       } catch (e) {
         toast('불러오기 실패 · 백업 파일을 확인해 주세요');
       }
@@ -1606,6 +1977,24 @@
         break;
       case 'dayShift': shiftDay(parseInt(v, 10)); break;
       case 'goToday': state.sel = todayKey(); render({ top: true }); break;
+      case 'vetFilter':
+        state.vFilter = v || 'all';
+        render({});
+        break;
+      case 'vetNew': openVetSheet(); break;
+      case 'vetClose': closeSheet(); break;
+      case 'vetPickHosp':
+        var hi = document.getElementById('vsHosp');
+        if (hi) {
+          hi.value = v;
+          clearQuick();
+          t.classList.add('on');
+          hi.focus();
+        }
+        break;
+      case 'vetReason': pickVetReason(v, t); break;
+      case 'vetSave': saveVet(); break;
+      case 'vetTrend': state.tab = 'trend'; render({ top: true }); break;
       case 'peeAdd': setPee(size, 1); break;
       case 'pee': setPee(size, parseInt(t.getAttribute('data-dir'),
         10)); break;
@@ -1672,6 +2061,7 @@
       case 'sharePushLocal':
         closeSheet();
         share.connecting = false;
+        if (pendingRemote) mergeVets(pendingRemote.vets);
         pendingRemote = null;
         syncPush(true).then(function (ok) {
           if (ok) { setShareStatus('연결됨 · 이 기기 기록을 방 "' + share.room + '"에 올렸어요'); startPolling(); render(); }

@@ -3,13 +3,16 @@
 preview/ 최종 스크린샷을 저장합니다.
 
 검증 범위
-  · 4탭 렌더 · 감자/맛동산/식사/특이사항 입력(음수 항목 없음) · 저장/새로고침 유지
+  · 5탭 렌더 · 감자/맛동산/식사/특이사항 입력(음수 항목 없음) · 저장/새로고침 유지
+  · 병원 탭: 샘플 0건 빈 상태 · 기록 작성/저장(localStorage cat-health:vet:v1) · D-day
+    · 올해 병원비·방문 횟수 · 방문 이유 필터 · 자주 간 병원 빠른 선택
   · 날짜 이동 · 이상 징후 자동 주의 배너(2일 연속 식사 부족, 3일 연속 묽은 변, 구토/혈변)
   · 추이 7/30일 차트 · 수의사 요약 + 원문 복사 · 체중 입력/스파크라인
   · 달력 월 이동 · 날짜 탭 이동
-  · 설정 프로필 · 백업 내보내기/가져오기 · 기존 앱 데이터 호환
+  · 설정 프로필 · 백업 내보내기/가져오기(병원 기록 포함, 예전 v2 파일 호환) · 기존 앱 데이터 호환
   · Supabase 가족 공유(모의 서버): 첫 연결 업로드, 자동 저장, 15초 폴링,
-    포커스 동기화, 두 번째 기기 수신, 방 충돌 시 선택 시트, 오류 처리
+    포커스 동기화, 두 번째 기기 수신, 병원 기록(vets) 동기화·병합,
+    방 충돌 시 선택 시트, 오류 처리
   · 320/360/390 가로 넘침 · 데스크톱 · 콘솔 오류 0건 · 외부 요청 0건(미설정 시)
 
 실행:
@@ -261,8 +264,8 @@ def main():
         check("오늘 · 선택 세그먼트 1개(식사)", page.locator(".seg button.on").count() == 1, page.locator(".seg button.on").count())
         check("오늘 · 선택 칩 2개(양·상태)", page.locator(".chip.on").count() == 2, page.locator(".chip.on").count())
         check("오늘 · 음수 항목 없음", "음수" not in page.inner_text("#view") and page.locator('[data-act="water"]').count() == 0)
-        check("오늘 · 탭 4개", page.locator(".tabbar .tab").count() == 4, page.locator(".tabbar .tab").count())
-        check("오늘 · 탭 이름", page.locator(".tabbar .tab").all_inner_texts() == ["오늘", "추이", "달력", "설정"],
+        check("오늘 · 탭 5개", page.locator(".tabbar .tab").count() == 5, page.locator(".tabbar .tab").count())
+        check("오늘 · 탭 이름", page.locator(".tabbar .tab").all_inner_texts() == ["오늘", "달력", "추이", "병원", "설정"],
               page.locator(".tabbar .tab").all_inner_texts())
         check("오늘 · 주의 배너 없음(정상일)", page.locator(".alert").count() == 0, page.locator(".alert").count())
         page.evaluate("window.scrollTo(0,0)")
@@ -467,6 +470,166 @@ def main():
         page.click('[data-act="goToday"]')
         page.wait_for_timeout(200)
 
+        # ── 5b. 병원 탭 ────────────────────────────────────
+        page.click('[data-act="tab"][data-v="vet"]')
+        page.wait_for_timeout(400)
+        check("병원 · 기록 0건에서 시작", page.locator(".vcard").count() == 0, page.locator(".vcard").count())
+        check("병원 · 가짜 샘플 기록 없음", "봉담 고양이병원" not in page.inner_text("#view"))
+        check("병원 · 빈 상태 문구", "아직 병원 기록이 없어요" in page.inner_text(".card.empty"),
+              page.inner_text(".card.empty").replace("\n", " / "))
+        check("병원 · 첫 진료 안내", "+ 기록" in page.inner_text(".card.empty") and "첫 진료" in page.inner_text(".card.empty"))
+        check("병원 · 저장값 비어 있음", page.evaluate("() => localStorage.getItem('cat-health:vet:v1')") in (None, "[]"),
+              page.evaluate("() => localStorage.getItem('cat-health:vet:v1')"))
+        check("병원 · 다음 예약 없음", "예정된 병원 방문이 없어요" in page.inner_text(".vet-next"),
+              page.inner_text(".vet-next").replace("\n", " / "))
+        sumtxt = page.inner_text(".vnext-sum").replace("\n", " ")
+        check("병원 · 올해 병원비 0원 0회", "0원" in sumtxt and "0회 방문" in sumtxt, sumtxt)
+        check("병원 · 필터 6개", page.locator(".vfilter .vchip").count() == 6, page.locator(".vfilter .vchip").count())
+        check("병원 · 필터 이름", page.locator(".vfilter .vchip").all_inner_texts() == ["전체", "예방접종", "정기검진", "소화기", "피부/귀", "기타"],
+              page.locator(".vfilter .vchip").all_inner_texts())
+        check("병원 · 탭 5개", page.locator(".tabbar .tab").count() == 5, page.locator(".tabbar .tab").count())
+        check("병원 · 탭 순서", page.locator(".tabbar .tab").all_inner_texts() == ["오늘", "달력", "추이", "병원", "설정"],
+              page.locator(".tabbar .tab").all_inner_texts())
+        check("병원 · 헤더 문구", "병원 다녀온 날도" in page.inner_text(".hd h1"), page.inner_text(".hd h1").replace("\n", " / "))
+        check("병원 · 병원에 보여줄 요약 링크", page.locator('[data-act="vetTrend"]').count() == 1)
+        page.evaluate("window.scrollTo(0,0)")
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(TMP / "qa-vet-empty.png"))
+
+        # 작성 시트 · 처음에는 빠른 선택 병원이 없음
+        page.click('[data-act="vetNew"]')
+        page.wait_for_timeout(350)
+        check("병원 시트 · 열림", page.locator(".sheet-bg.show").count() == 1)
+        check("병원 시트 · 입력칸", page.locator("#vsHosp, #vsDate, #vsNext, #vsDiag, #vsMeds, #vsFee").count() == 6)
+        check("병원 시트 · 이유 5개", page.locator("#vsTags .vt").count() == 5, page.locator("#vsTags .vt").all_inner_texts())
+        check("병원 시트 · 빠른 선택 없음", page.locator(".vquick").count() == 0)
+        check("병원 시트 · 방문 날짜 기본 오늘", page.input_value("#vsDate") == d(0), page.input_value("#vsDate"))
+
+        page.click('[data-act="vetSave"]')
+        page.wait_for_timeout(250)
+        check("병원 시트 · 병원 이름 필수", "병원 이름을 넣어 주세요" in page.inner_text("#toast"), page.inner_text("#toast"))
+        page.fill("#vsHosp", "병점 좋은동물병원")
+        page.click('[data-act="vetSave"]')
+        page.wait_for_timeout(250)
+        check("병원 시트 · 방문 이유 필수", "방문 이유를 하나 골라 주세요" in page.inner_text("#toast"), page.inner_text("#toast"))
+
+        # 1번째 · 예방접종, 다음 예정 10일 뒤
+        page.evaluate("(v) => { const i = document.getElementById('vsDate'); i.value = v; i.dispatchEvent(new Event('change')); }", d(-40))
+        page.click('[data-act="vetReason"][data-v="vac"]')
+        page.fill("#vsDiag", "종합백신 1차 접종\n이상 반응 없음, 3개월 뒤 추가접종")
+        page.fill("#vsMeds", "구충제 1회")
+        page.fill("#vsFee", "78000")
+        page.wait_for_timeout(200)
+        check("병원 시트 · 진료비 콤마 표시", page.input_value("#vsFee") == "78,000", page.input_value("#vsFee"))
+        page.evaluate("(v) => { const i = document.getElementById('vsNext'); i.value = v; i.dispatchEvent(new Event('change')); }", d(10))
+        page.wait_for_timeout(150)
+        page.click('[data-act="vetSave"]')
+        page.wait_for_timeout(550)
+        check("병원 저장 · 안내", "병원 기록을 저장했어요" in page.inner_text("#toast"), page.inner_text("#toast"))
+        check("병원 저장 · 시트 닫힘", page.locator(".sheet-bg.show").count() == 0)
+        check("병원 저장 · 카드 1장", page.locator(".vcard").count() == 1, page.locator(".vcard").count())
+        check("병원 저장 · 탭 유지", page.locator(".tab.on").inner_text().strip() == "병원", page.locator(".tab.on").inner_text())
+        vstore = page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]')")
+        check("병원 저장 · localStorage 1건", len(vstore) == 1, len(vstore))
+        check("병원 저장 · 병원명/이유", vstore[0]["hosp"] == "병점 좋은동물병원" and vstore[0]["reason"] == "vac", vstore[0].get("hosp"))
+        check("병원 저장 · 진료내용/소견 분리", vstore[0]["diag"] == "종합백신 1차 접종" and "3개월 뒤 추가접종" in vstore[0]["note"],
+              (vstore[0]["diag"], vstore[0]["note"]))
+        check("병원 저장 · 진료비 숫자", vstore[0]["fee"] == 78000, vstore[0]["fee"])
+        check("병원 저장 · 다음 예정일", vstore[0]["next"] == d(10), vstore[0]["next"])
+        check("병원 · D-10 배너", page.inner_text(".dday").strip() == "D-10", page.inner_text(".dday"))
+        check("병원 · 예약 이름", "예방접종 예약" in page.inner_text(".vet-next"), page.inner_text(".vet-next").replace("\n", " / "))
+        sumtxt = page.inner_text(".vnext-sum").replace("\n", " ")
+        check("병원 · 올해 병원비 1회", "78,000원" in sumtxt and "1회 방문" in sumtxt, sumtxt)
+        check("병원 · 카드 다음 예정줄", "D-10" in page.inner_text(".vnextline"), page.inner_text(".vnextline").replace("\n", " "))
+        check("병원 · 카드 배지", page.inner_text(".vcard .vtag") == "예방접종", page.inner_text(".vcard .vtag"))
+        cardtxt = page.inner_text(".vcard").replace("\n", " | ")
+        check("병원 · 카드 처방약", "구충제 1회" in cardtxt, cardtxt[:100])
+        check("병원 · 카드 소견", "이상 반응 없음" in cardtxt, cardtxt[:100])
+        check("병원 · 빈 상태 사라짐", page.locator(".card.empty").count() == 0)
+        check("병원 · 기록 1건 표시", "1건" in page.inner_text(".vsec"), page.inner_text(".vsec").replace("\n", " "))
+
+        # 2번째 · 정기검진, 지난 다음 예정일은 배너에서 빠짐
+        page.click('[data-act="vetNew"]')
+        page.wait_for_timeout(350)
+        check("병원 시트 · 빠른 선택 병원", page.locator(".vquick button").all_inner_texts() == ["병점 좋은동물병원"],
+              page.locator(".vquick button").all_inner_texts())
+        page.click('[data-act="vetPickHosp"]')
+        page.wait_for_timeout(200)
+        check("병원 시트 · 빠른 선택으로 입력", page.input_value("#vsHosp") == "병점 좋은동물병원", page.input_value("#vsHosp"))
+        page.evaluate("(v) => { const i = document.getElementById('vsDate'); i.value = v; i.dispatchEvent(new Event('change')); }", d(-5))
+        page.click('[data-act="vetReason"][data-v="check"]')
+        page.fill("#vsDiag", "정기검진 · 체중 4.6kg, 치석 경도")
+        page.fill("#vsFee", "62000")
+        page.evaluate("(v) => { const i = document.getElementById('vsNext'); i.value = v; i.dispatchEvent(new Event('change')); }", d(-2))
+        page.wait_for_timeout(150)
+        page.click('[data-act="vetSave"]')
+        page.wait_for_timeout(500)
+        check("병원 저장 · 2건", page.locator(".vcard").count() == 2, page.locator(".vcard").count())
+        check("병원 · 지난 예정일은 배너 제외", page.inner_text(".dday").strip() == "D-10", page.inner_text(".dday"))
+
+        # 3번째 · 오늘 방문, 다음 예정 오늘 → D-day
+        page.click('[data-act="vetNew"]')
+        page.wait_for_timeout(350)
+        page.fill("#vsHosp", "화성 24시 동물의료센터")
+        page.click('[data-act="vetReason"][data-v="skin"]')
+        page.fill("#vsDiag", "귀 세정 · 외이도염 초기")
+        page.fill("#vsMeds", "이비트로틱 점이액")
+        page.fill("#vsFee", "42000")
+        page.evaluate("(v) => { const i = document.getElementById('vsNext'); i.value = v; i.dispatchEvent(new Event('change')); }", d(0))
+        page.wait_for_timeout(150)
+        page.click('[data-act="vetSave"]')
+        page.wait_for_timeout(500)
+        check("병원 저장 · 3건", page.locator(".vcard").count() == 3, page.locator(".vcard").count())
+        check("병원 · D-day 배너", page.inner_text(".dday").strip() == "D-day", page.inner_text(".dday"))
+        sumtxt = page.inner_text(".vnext-sum").replace("\n", " ")
+        check("병원 · 올해 병원비 합계", "182,000원" in sumtxt and "3회 방문" in sumtxt, sumtxt)
+        check("병원 · 최신 기록이 맨 위", "화성 24시" in page.locator(".vcard").first.inner_text(),
+              page.locator(".vcard").first.inner_text().replace("\n", " | ")[:60])
+        check("병원 · 오늘 카드 날짜 강조", page.locator(".vdate.today").count() == 1, page.locator(".vdate.today").count())
+        check("병원 · 월 구분선", page.locator(".vsep").count() >= 1, page.locator(".vsep").count())
+
+        # 필터 · 빠른 선택 순서
+        page.click('[data-act="vetFilter"][data-v="vac"]')
+        page.wait_for_timeout(300)
+        check("병원 · 예방접종 필터", page.locator(".vcard").count() == 1, page.locator(".vcard").count())
+        check("병원 · 필터 건수 표시", "1건" in page.inner_text(".vsec"), page.inner_text(".vsec").replace("\n", " "))
+        page.click('[data-act="vetFilter"][data-v="digest"]')
+        page.wait_for_timeout(300)
+        check("병원 · 빈 필터 안내", "이 이유로 남긴 병원 기록이 아직 없어요" in page.inner_text(".card.empty"),
+              page.inner_text(".card.empty").replace("\n", " / "))
+        page.click('[data-act="vetFilter"][data-v="all"]')
+        page.wait_for_timeout(300)
+        check("병원 · 전체 복귀", page.locator(".vcard").count() == 3, page.locator(".vcard").count())
+        page.click('[data-act="vetNew"]')
+        page.wait_for_timeout(350)
+        check("병원 시트 · 자주 간 병원 순서", page.locator(".vquick button").all_inner_texts()[:2] == ["병점 좋은동물병원", "화성 24시 동물의료센터"],
+              page.locator(".vquick button").all_inner_texts())
+        page.click('[data-act="vetClose"]')
+        page.wait_for_timeout(250)
+        check("병원 시트 · 취소 닫힘", page.locator(".sheet-bg.show").count() == 0)
+
+        # 새로고침 후에도 유지
+        page.reload(wait_until="networkidle")
+        page.wait_for_timeout(450)
+        page.click('[data-act="tab"][data-v="vet"]')
+        page.wait_for_timeout(350)
+        check("병원 · 새로고침 유지", page.locator(".vcard").count() == 3, page.locator(".vcard").count())
+        check("병원 · 새로고침 후 D-day", page.inner_text(".dday").strip() == "D-day", page.inner_text(".dday"))
+
+        page.click('[data-act="vetTrend"]')
+        page.wait_for_timeout(350)
+        check("병원 · 요약 링크 → 추이", page.locator(".tab.on").inner_text().strip() == "추이", page.locator(".tab.on").inner_text())
+        page.click('[data-act="tab"][data-v="vet"]')
+        page.wait_for_timeout(350)
+        page.evaluate("window.scrollTo(0,0)")
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(PREVIEW / "final-06-vet.png"))
+        page.click('[data-act="vetNew"]')
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(PREVIEW / "final-07-vet-sheet.png"))
+        page.click('[data-act="vetClose"]')
+        page.wait_for_timeout(250)
+
         # ── 6. 설정 · 프로필 · 백업 ──────────────────────────
         page.click('[data-act="tab"][data-v="settings"]')
         page.wait_for_timeout(400)
@@ -541,6 +704,9 @@ def main():
         check("백업 · 프로필 포함", payload.get("profile", {}).get("name") == "보리")
         check("백업 · 생년월일 포함", payload.get("profile", {}).get("birth") == BIRTH2.isoformat(), payload.get("profile"))
         check("백업 · 메모 포함", payload["entries"][d(0)]["note"] == "오늘은 물을 평소보다 많이 마심")
+        check("백업 · 병원 기록 포함", len(payload.get("vets", [])) == 3, len(payload.get("vets", [])))
+        check("백업 · 병원 기록 내용", sorted(v["hosp"] for v in payload.get("vets", [])) == ["병점 좋은동물병원", "병점 좋은동물병원", "화성 24시 동물의료센터"],
+              [v["hosp"] for v in payload.get("vets", [])])
 
         imp = {
             "app": "cat-health", "v": 2, "exportedAt": "2026-11-01T00:00:00.000Z",
@@ -557,12 +723,33 @@ def main():
         check("가져오기 · 새 날짜 추가", d(-40) in store, len(store))
         check("가져오기 · 같은 날짜 덮어쓰기", store[d(-1)]["note"] == "가져오기로 덮어씀", store[d(-1)]["note"])
         check("가져오기 · 나머지 유지", len(store) == 10, len(store))
+        check("가져오기 · 예전 v2 파일은 병원 기록 그대로", page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length") == 3,
+              page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length"))
+
+        # 병원 기록만 들어 있는 백업도 가져올 수 있어야 해요
+        imp_vet = {
+            "app": "cat-health", "v": 2, "exportedAt": "2026-11-01T00:00:00.000Z",
+            "vets": [{
+                "id": "vtest-1", "date": d(-60), "hosp": "봉담 고양이병원", "reason": "etc",
+                "diag": "실 뭉치 의심 X-ray · 이물 없음", "note": "", "meds": "", "fee": 96000,
+                "next": "", "nextLabel": "",
+            }],
+        }
+        imp_vet_path = TMP / "import-vets.json"
+        imp_vet_path.write_text(json.dumps(imp_vet, ensure_ascii=False), encoding="utf-8")
+        page.set_input_files("#importFile", str(imp_vet_path))
+        page.wait_for_timeout(800)
+        check("가져오기 · 병원 기록 병합", page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length") == 4,
+              page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length"))
+        check("가져오기 · 병원 기록 안내", "병원 기록 1건을 불러왔어요" in page.inner_text("#toast"), page.inner_text("#toast"))
+        check("가져오기 · 일별 기록은 그대로", page.evaluate("() => Object.keys(JSON.parse(localStorage.getItem('cat-health:entries:v2'))).length") == 10)
 
         bad_path = TMP / "bad.json"
         bad_path.write_text("{ not json", encoding="utf-8")
         page.set_input_files("#importFile", str(bad_path))
         page.wait_for_timeout(700)
         check("잘못된 백업 · 데이터 유지", page.evaluate("() => Object.keys(JSON.parse(localStorage.getItem('cat-health:entries:v2'))).length") == 10)
+        check("잘못된 백업 · 병원 기록 유지", page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length") == 4)
         check("잘못된 백업 · 안내", "불러오기 실패" in page.inner_text("#toast"), page.inner_text("#toast"))
 
         # ── 7. 레이아웃 · PWA ───────────────────────────────
@@ -570,7 +757,7 @@ def main():
         for w in (390, 360, 320):
             page.set_viewport_size({"width": w, "height": 800 if w != 390 else 844})
             page.wait_for_timeout(250)
-            for tab in ("today", "trend", "calendar", "settings"):
+            for tab in ("today", "calendar", "trend", "vet", "settings"):
                 page.click('[data-act="tab"][data-v="%s"]' % tab)
                 page.wait_for_timeout(220)
                 ov = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
@@ -602,6 +789,10 @@ def main():
         check("공유 · 방 데이터 10일", len(MOCK.entries(ROOM)) == 10, len(MOCK.entries(ROOM)))
         check("공유 · 프로필 생년월일함께", MOCK.rows[ROOM]["data"]["profile"].get("birth") == BIRTH2.isoformat(),
               MOCK.rows[ROOM]["data"]["profile"].get("birth"))
+        rv = MOCK.rows[ROOM]["data"].get("vets")
+        check("공유 · 병원 기록 함께 업로드", isinstance(rv, list) and len(rv) == 4, len(rv) if isinstance(rv, list) else rv)
+        check("공유 · 병원 기록 내용", "화성 24시 동물의료센터" in [v.get("hosp") for v in (rv or [])],
+              [v.get("hosp") for v in (rv or [])])
         check("공유 · 연결 상태 문구", "연결됨" in page.inner_text(".share-status"), page.inner_text(".share-status"))
         check("공유 · 연결 후 방 코드 표시", ROOM in page.inner_text(".code-box"), page.inner_text(".code-box"))
         check("공유 · 고양이 라이브 점", page.locator(".cat-top .live").count() == 1)
@@ -643,6 +834,12 @@ def main():
         hpage.wait_for_timeout(300)
         check("공유 · 남편 폰 상태", "연결됨" in hpage.inner_text(".share-status"), hpage.inner_text(".share-status"))
         check("공유 · 남편 폰 나이 동기화", hpage.inner_text("#catAgeText") == age_label(BIRTH2), hpage.inner_text("#catAgeText"))
+        check("공유 · 남편 폰 병원 기록 수신", hpage.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length") == 4,
+              hpage.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length"))
+        hpage.click('[data-act="tab"][data-v="vet"]')
+        hpage.wait_for_timeout(350)
+        check("공유 · 남편 폰 병원 탭 4건", hpage.locator(".vcard").count() == 4, hpage.locator(".vcard").count())
+        check("공유 · 남편 폰 D-day", hpage.inner_text(".dday").strip() == "D-day", hpage.inner_text(".dday"))
         hpage.screenshot(path=str(TMP / "qa-husband.png"))
         hpage.click('[data-act="tab"][data-v="today"]')
         hpage.wait_for_timeout(300)
@@ -652,6 +849,31 @@ def main():
         hpage.wait_for_timeout(1700)
         check("공유 · 남편 변경 업로드", MOCK.entries(ROOM)[d(0)]["pee"]["l"] == 2,
               MOCK.entries(ROOM)[d(0)]["pee"]["l"])
+
+        # 남편이 병원 기록을 남김 → 방에 합쳐지고 아내 폰도 반영
+        hpage.click('[data-act="tab"][data-v="vet"]')
+        hpage.wait_for_timeout(300)
+        hpage.click('[data-act="vetNew"]')
+        hpage.wait_for_timeout(350)
+        hpage.fill("#vsHosp", "봉담 고양이병원")
+        hpage.click('[data-act="vetReason"][data-v="etc"]')
+        hpage.fill("#vsDiag", "실뭉치 토 · 진료 후 경과 관찰")
+        hpage.fill("#vsFee", "33000")
+        hpage.click('[data-act="vetSave"]')
+        hpage.wait_for_timeout(1900)
+        hmv = MOCK.rows[ROOM]["data"].get("vets") or []
+        check("공유 · 남편 병원 기록 업로드", len(hmv) == 5, len(hmv))
+        check("공유 · 남편 병원 기록 내용", any(v.get("hosp") == "봉담 고양이병원" and v.get("fee") == 33000 for v in hmv),
+              [(v.get("hosp"), v.get("fee")) for v in hmv])
+
+        time.sleep(3)
+        page.evaluate("() => window.dispatchEvent(new Event('focus'))")
+        page.wait_for_timeout(2300)
+        page.click('[data-act="tab"][data-v="vet"]')
+        page.wait_for_timeout(350)
+        check("공유 · 병원 기록 수신", page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length") == 5,
+              page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length"))
+        check("공유 · 병원 탭 갱신", page.locator(".vcard").count() == 5, page.locator(".vcard").count())
 
         page.click('[data-act="tab"][data-v="today"]')
         page.wait_for_timeout(400)
@@ -694,12 +916,15 @@ def main():
         tpage.wait_for_timeout(1500)
         check("공유 · 충돌 시 선택 시트", tpage.locator(".sheet-bg.show").count() == 1)
         check("공유 · 시트 안내 문구", "이미 기록" in tpage.inner_text("#sheet"), tpage.inner_text("#sheet")[:60])
+        check("공유 · 시트에 병원 기록 안내", "병원 기록도" in tpage.inner_text("#sheet"), tpage.inner_text("#sheet")[:160])
         tpage.screenshot(path=str(TMP / "qa-share-conflict.png"))
         tpage.click('[data-act="shareAdopt"]')
         tpage.wait_for_timeout(2000)
         tlocal = tpage.evaluate("() => Object.keys(JSON.parse(localStorage.getItem('cat-health:entries:v2'))).length")
         check("공유 · 충돌 후 합치기(로컬 유지)", tlocal == 11, tlocal)
         check("공유 · 충돌 후 방 기록 유지", tpage.evaluate("() => !!JSON.parse(localStorage.getItem('cat-health:entries:v2'))['%s']" % d(-5)))
+        check("공유 · 충돌 후 병원 기록 병합", tpage.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length") == 5,
+              tpage.evaluate("() => JSON.parse(localStorage.getItem('cat-health:vet:v1')||'[]').length"))
         check("공유 · 시트 닫힘", tpage.locator(".sheet-bg.show").count() == 0)
 
         # 오류 처리 (잘못된 키 → 401)
@@ -752,6 +977,10 @@ def main():
         check("구버전 · 알 수 없는 필드 보존", lstore[d(-3)].get("mood") == "good", lstore[d(-3)].get("mood"))
         check("구버전 · 기존 값 보존", lstore[d(-3)]["poopTex"] == "soft" and lstore[d(-3)]["note"] == "예전 기록")
         check("구버전 · 음수 데이터 보존", lstore[d(-3)].get("water") == "little", lstore[d(-3)].get("water"))
+        opage.click('[data-act="tab"][data-v="vet"]')
+        opage.wait_for_timeout(300)
+        check("구버전 기기 · 병원 탭도 빈 상태", opage.locator(".vcard").count() == 0 and "아직 병원 기록이 없어요" in opage.inner_text("#view"),
+              opage.inner_text(".card.empty").replace("\n", " / ")[:60])
         opage.screenshot(path=str(TMP / "qa-legacy.png"))
         old.close()
 
@@ -768,6 +997,13 @@ def main():
         check("빈 상태 · 캐릭터", fpage.locator(".cat-top img.cat-face").count() == 1)
         check("빈 상태 · 합계 0", fpage.inner_text("#peeSum") == "0")
         fpage.screenshot(path=str(TMP / "qa-empty.png"))
+        fpage.click('[data-act="tab"][data-v="vet"]')
+        fpage.wait_for_timeout(350)
+        check("빈 상태 · 병원 탭 카드 0", fpage.locator(".vcard").count() == 0, fpage.locator(".vcard").count())
+        check("빈 상태 · 병원 샘플 없음", "아직 병원 기록이 없어요" in fpage.inner_text(".card.empty"),
+              fpage.inner_text(".card.empty").replace("\n", " / "))
+        check("빈 상태 · 병원 저장값 없음", fpage.evaluate("() => localStorage.getItem('cat-health:vet:v1')") in (None, "[]"),
+              fpage.evaluate("() => localStorage.getItem('cat-health:vet:v1')"))
         fresh.close()
 
         desk = browser.new_context(viewport={"width": 1280, "height": 900}, device_scale_factor=2,
