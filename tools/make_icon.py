@@ -1,125 +1,96 @@
 #!/usr/bin/env python3
-"""고양이 건강수첩 PWA 아이콘 (512x512) 생성.
+"""고양이 건강수첩 PWA 아이콘 생성 — 방울이 얼굴 버전.
 
-토스 블루 그라디언트 위에 크림색 고양이 얼굴 + 민트 포인트.
-iOS/안드로이드가 자체 라운드 마스크를 씌우므로 풀블리드 사각으로 만든다.
+앱 헤더의 방울이 스티커(.cat-top)와 같은 톤을 쓴다.
+  · 배경: 헤더 스티커와 동일한 크림 라디얼 그라디언트(#FFFDF8 → #FFF4E6 → #FFE8CF)
+    — iOS 홈 화면 아이콘은 투명 배경이면 검게 나오므로 반드시 불투명으로 채운다.
+  · 얼굴: 앱에 들어 있는 방울이 얼굴(bangwool-head.webp)을 크림 배경 중앙에 크게 배치.
+    원본 그림이 사각으로 잘려 있어 가장자리에 직선 절단선이 남는데,
+    뒤에 은은한 웜 글로우를 깔고 얼굴 가장자리를 부드럽게 페이드해 절단선이 보이지 않게 한다.
+출력: icon-512.png (manifest) · icon-180.png (apple-touch-icon)
 """
-from PIL import Image, ImageDraw, ImageFilter
-import math
 import pathlib
 
-SS = 3
-SIZE = 512
-N = SIZE * SS
-OUT = pathlib.Path(__file__).resolve().parent.parent / "icon-512.png"
+import numpy as np
+from PIL import Image
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+HEAD = ROOT / "bangwool-head.webp"
+SIZES = [("icon-512.png", 512), ("icon-180.png", 180)]
+SS = 2  # 슈퍼샘플 배율
+
+# 헤더 스티커(.cat-top)와 같은 크림 톤
+CREAM_IN = (255, 253, 248)
+CREAM_MID = (255, 244, 230)
+CREAM_OUT = (255, 232, 207)
+GLOW = (255, 208, 156)
 
 
-def lerp(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+def _smooth(v):
+    v = np.clip(v, 0, 1)
+    return v * v * (3 - 2 * v)
 
 
-def rounded_mask(n, radius):
-    m = Image.new("L", (n, n), 0)
-    d = ImageDraw.Draw(m)
-    d.rounded_rectangle([0, 0, n - 1, n - 1], radius=radius, fill=255)
-    return m
+def _cream_background(n):
+    ys, xs = np.mgrid[0:n, 0:n].astype(np.float32)
+    cx, cy = 0.32 * n, 0.0
+    rx, ry = 1.18 * n, 1.08 * n
+    t = np.clip(np.sqrt(((xs - cx) / rx) ** 2 + ((ys - cy) / ry) ** 2), 0, 2)
+
+    c0 = np.array(CREAM_IN, np.float32)
+    c1 = np.array(CREAM_MID, np.float32)
+    c2 = np.array(CREAM_OUT, np.float32)
+    tt = np.clip(t, 0, 1)[..., None]
+    rgb = np.where(
+        (t <= 1)[..., None],
+        c0 + (c1 - c0) * tt,
+        c1 + (c2 - c1) * np.clip(t - 1, 0, 1)[..., None],
+    )
+    canvas = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+    # 방울이 뒤의 은은한 웜 글로우 (아이콘 가장자리까지 자연스럽게 이어짐)
+    r = np.sqrt((xs - n / 2) ** 2 + (ys - n * 0.56) ** 2) / (n * 0.62)
+    a = _smooth((1.0 - r) / 0.55) * 0.55 * 255
+    glow = Image.new("RGBA", (n, n), GLOW + (0,))
+    glow.putalpha(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "L"))
+    canvas.alpha_composite(glow)
+    return canvas
 
 
-def make():
-    # 대각선 그라디언트
-    grad = Image.new("RGB", (N, N))
-    px = grad.load()
-    c1 = (104, 173, 250)   # toss blue light
-    c2 = (20, 92, 210)     # deep blue
-    for y in range(N):
-        for x in range(0, N):
-            t = (x * 0.55 + y * 0.75) / (N * 1.12)
-            t = min(1.0, max(0.0, t))
-            px[x, y] = lerp(c1, c2, t)
-    img = grad.convert("RGBA")
+def _face():
+    im = Image.open(HEAD).convert("RGBA")
+    bbox = im.split()[3].point(lambda v: 255 if v > 8 else 0).getbbox()
+    return im.crop(bbox)
 
-    # 부드러운 빛 번짐 (좌상단)
-    glow = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([-N * 0.35, -N * 0.45, N * 0.75, N * 0.45], fill=(226, 242, 255, 60))
-    glow = glow.filter(ImageFilter.GaussianBlur(N * 0.05))
-    img = Image.alpha_composite(img, glow)
 
-    # 은은한 원형 무늬
-    ring = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-    rd = ImageDraw.Draw(ring)
-    w = int(N * 0.012)
-    rd.ellipse([N * 0.12, N * 0.18, N * 0.88, N * 0.94], outline=(235, 248, 255, 50), width=w)
-    rd.ellipse([N * 0.04, N * 0.30, N * 0.96, N * 1.02], outline=(235, 248, 255, 32), width=w)
-    img = Image.alpha_composite(img, ring)
+def make_icon(size):
+    n = size * SS
+    canvas = _cream_background(n)
 
-    d = ImageDraw.Draw(img)
+    src = _face()
+    w = int(n * 0.88)
+    head = src.resize((w, w), Image.LANCZOS)
 
-    cream = (255, 246, 235, 255)
-    cream_shadow = (255, 232, 210, 255)
-    inner_ear = (255, 190, 168, 255)
-    ink = (44, 54, 68, 255)
-    nose = (233, 139, 122, 255)
+    # 가장자리 페이드 (원본의 사각 절단선 감추기)
+    a = np.array(head).astype(np.float32)
+    f = max(1, int(w * 0.10))
+    ys, xs = np.mgrid[0:w, 0:w].astype(np.float32)
+    mask = _smooth(xs / f) * _smooth((w - 1 - xs) / f) * _smooth((w - 1 - ys) / f)
+    a[..., 3] *= mask
+    head = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
 
-    cx = N * 0.5
-    head_cy = N * 0.545
-    head_rx = N * 0.275
-    head_ry = N * 0.252
+    x = (n - w) // 2
+    y = int(n * 1.02) - w  # 턱 쪽은 살짝 아래로 흘려보냄
+    canvas.alpha_composite(head, (x, y))
+    return canvas.convert("RGB").resize((size, size), Image.LANCZOS)
 
-    # 귀 (머리 뒤)
-    ear_l = [(N * 0.285, N * 0.40), (N * 0.262, N * 0.185), (N * 0.437, N * 0.323)]
-    ear_r = [(N * 0.715, N * 0.40), (N * 0.738, N * 0.185), (N * 0.563, N * 0.323)]
-    d.polygon(ear_l, fill=cream_shadow)
-    d.polygon(ear_r, fill=cream_shadow)
-    # 안쪽 귀
-    d.polygon([(N * 0.300, N * 0.365), (N * 0.285, N * 0.242), (N * 0.392, N * 0.330)], fill=inner_ear)
-    d.polygon([(N * 0.700, N * 0.365), (N * 0.715, N * 0.242), (N * 0.608, N * 0.330)], fill=inner_ear)
 
-    # 머리
-    d.ellipse([cx - head_rx, head_cy - head_ry, cx + head_rx, head_cy + head_ry], fill=cream)
-
-    # 볼 살짝
-    blush = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(blush)
-    bd.ellipse([cx - N * 0.200, head_cy + N * 0.030, cx - N * 0.110, head_cy + N * 0.088], fill=(255, 160, 150, 70))
-    bd.ellipse([cx + N * 0.110, head_cy + N * 0.030, cx + N * 0.200, head_cy + N * 0.088], fill=(255, 160, 150, 70))
-    blush = blush.filter(ImageFilter.GaussianBlur(N * 0.012))
-    img = Image.alpha_composite(img, blush)
-    d = ImageDraw.Draw(img)
-
-    # 눈 (감은 듯한 호)
-    ew = int(N * 0.019)
-    eye_y = head_cy - N * 0.008
-    d.arc([cx - N * 0.145, eye_y - N * 0.042, cx - N * 0.045, eye_y + N * 0.042], 200, 340, fill=ink, width=ew)
-    d.arc([cx + N * 0.045, eye_y - N * 0.042, cx + N * 0.145, eye_y + N * 0.042], 200, 340, fill=ink, width=ew)
-
-    # 코
-    nose_y = head_cy + N * 0.055
-    d.polygon([(cx - N * 0.026, nose_y - N * 0.014), (cx + N * 0.026, nose_y - N * 0.014), (cx, nose_y + N * 0.018)], fill=nose)
-
-    # 입
-    mw = int(N * 0.013)
-    d.arc([cx - N * 0.055, nose_y + N * 0.012, cx, nose_y + N * 0.062], 350, 90, fill=ink, width=mw)
-    d.arc([cx, nose_y + N * 0.012, cx + N * 0.055, nose_y + N * 0.062], 90, 190, fill=ink, width=mw)
-
-    # 수염
-    ww = int(N * 0.007)
-    for dy, ln in ((-0.006, 0.095), (0.014, 0.105), (0.034, 0.080)):
-        d.line([(cx - N * 0.286, head_cy + N * dy), (cx - N * 0.286 - N * ln, head_cy + N * (dy - 0.022))], fill=(255, 250, 242, 220), width=ww)
-        d.line([(cx + N * 0.286, head_cy + N * dy), (cx + N * 0.286 + N * ln, head_cy + N * (dy - 0.022))], fill=(255, 250, 242, 220), width=ww)
-
-    # 민트 라이브 점 (앱 아바타의 포인트)
-    mint = (0, 196, 113, 255)
-    bx, by = N * 0.815, N * 0.785
-    r = N * 0.074
-    d.ellipse([bx - r, by - r, bx + r, by + r], fill=(255, 255, 255, 255))
-    r2 = N * 0.053
-    d.ellipse([bx - r2, by - r2, bx + r2, by + r2], fill=mint)
-
-    img = img.convert("RGB").resize((SIZE, SIZE), Image.LANCZOS)
-    img.save(OUT, "PNG", optimize=True)
-    print("saved", OUT, OUT.stat().st_size, "bytes")
+def main():
+    for name, size in SIZES:
+        out = ROOT / name
+        make_icon(size).save(out, "PNG", optimize=True)
+        print("saved", out.name, out.stat().st_size, "bytes")
 
 
 if __name__ == "__main__":
-    make()
+    main()

@@ -9,7 +9,8 @@
 | 파일 | 설명 |
 | --- | --- |
 | `index.html` | 앱 전체. HTML·CSS·JS와 방울이 캐릭터, 아이콘·매니페스트(data URL)가 모두 안에 들어 있어요. |
-| `icon-512.png` | 홈 화면 아이콘 (512×512, 블루 그라디언트 + 크림 고양이) |
+| `icon-512.png` | 홈 화면·매니페스트 아이콘 (512×512, 크림 배경 + 방울이 얼굴) |
+| `icon-180.png` | iOS apple-touch-icon (180×180, 같은 방울이 얼굴) |
 | `bangwool.png` | 방울이(노란 치즈 태비) 캐릭터 원본 — 앱에 data URL로 심겨요 |
 | `bangwool-head.webp` | 상단·설정 아바타용 얼굴 (아래쪽 페이드) |
 | `preview/` | 실제 Chrome에서 찍은 최종 화면 (`final-01`~`final-04` 모바일 390px, `final-05` 데스크톱) |
@@ -128,7 +129,7 @@
 ## 다시 빌드하고 검증하기
 
 ```bash
-python3 tools/make_icon.py    # icon-512.png 생성
+python3 tools/make_icon.py    # icon-512.png · icon-180.png 생성
 python3 tools/build.py        # tools/shell.html + tools/app.js + icon → index.html
 python3 tools/test_app.py     # 실제 Chrome 검증 174개 + preview/ 최종 스크린샷
 python3 tools/shots.py        # 확인용 스크린샷 → downloads/cat-health-v5/
