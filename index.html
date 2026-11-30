@@ -1632,7 +1632,7 @@
 
   /* 꺾은선 + 점마다 몸무게 숫자. 숫자는 위·아래로 번갈아 놓아 겹치지 않게 합니다. */
   function sparkline(series) {
-    var W = 320, H = 116, padX = 14, top = 20, bottom = 18;
+    var W = 320, H = 116, padX = 18, top = 20, bottom = 18;
     var vals = series.map(function (s) { return s.w; });
     var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
     if (max - min < 0.2) { var mid = (max + min) / 2; min = mid - 0.1; max = mid + 0.1; }
