@@ -693,8 +693,15 @@
     }
     document.getElementById('topbar').innerHTML =
       '<div class="hd-top"><div class="hd-txt"><div class="date-row">' + left + '</div>' + head + '</div>' +
-      '<div class="avatar" aria-hidden="true"><img src="' + CHAR_HEAD + '" alt="">' +
-      (shareReady() && !share.error ? '<span class="live"></span>' : '') + '</div></div>';
+      catTopHTML(state.tab === 'today' ? a : null) + '</div>';
+  }
+
+  /* 맨 위에 얹는 방울이 스티커 (말풍선·박스 없이 헤더에만) */
+  function catTopHTML(a) {
+    var tone = a && a.accent === 'bad' ? ' tone-bad' : (a && a.accent === 'warn' ? ' tone-warn' : '');
+    return '<div class="cat-top' + tone + '" aria-hidden="true">' +
+      '<img class="cat-face" src="' + CHAR_HEAD + '" alt="">' +
+      (shareReady() && !share.error ? '<span class="live"></span>' : '') + '</div>';
   }
 
   function renderTabbar() {
@@ -725,24 +732,6 @@
         '<span class="alert-ico">' + I.alert + '</span>' +
         '<div><b>' + esc(a.title) + '</b><p>' + esc(a.desc) + '</p></div></div>';
     }).join('') + '</div>';
-  }
-
-  function heroHTML(a, e) {
-    var tone = a.mood === 'worry' ? 'tone-bad' : (a.mood === 'hungry' ? 'tone-warn' : (a.blank ? 'tone-mute' : ''));
-    var badges = [];
-    if (peeTotal(e) > 0) badges.push('<span class="badge b"><i></i>감자 ' + peeTotal(e) + '개</span>');
-    if (e.poop) badges.push('<span class="badge"><i></i>맛동산 ' + lab(LEVELS, e.poop) + (e.poopTex ? '·' + lab(STOOL, e.poopTex) : '') + '</span>');
-    if (e.eat) badges.push('<span class="badge"><i></i>식사 ' + lab(EAT, e.eat) + '</span>');
-    if (a.alerts.length) badges.push('<span class="badge r"><i></i>주의 ' + a.alerts.length + '</span>');
-    if (String(e.weight || '').trim()) badges.push('<span class="badge a"><i></i>' + esc(e.weight) + 'kg</span>');
-    if (!badges.length) badges.push('<span class="badge muted">감자 · 맛동산 · 식사</span>');
-    return '<section class="hero ' + tone + '">' +
-      '<span class="sparkle s1">' + I.spark + '</span><span class="sparkle s2">' + I.spark + '</span>' +
-      '<div class="hero-inner"><div class="cat-wrap"><img class="cat-img" src="' + CHAR_BODY + '" alt="" width="549" height="760"></div>' +
-        '<div class="bubble"><p class="bub-line">' + esc(a.bubble) + '</p>' +
-        '<p class="bub-sub">' + esc(a.sub || '오늘도 잘 지내고 있어요') + '</p></div></div>' +
-      '<div class="badges">' + badges.join('') + '</div>' +
-      '</section>';
   }
 
   function peeTile(size, label, iconW, v) {
@@ -781,7 +770,6 @@
         (isT ? '' : '<button type="button" class="todaychip" data-act="goToday">오늘</button>') +
       '</div>' +
       alertsHTML(a.alerts) +
-      heroHTML(a, e) +
 
       '<section class="card">' +
         '<div class="card-hd"><div><div class="card-title"><span class="dot"></span>감자</div>' +

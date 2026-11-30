@@ -198,60 +198,29 @@
   .alert b{display:block; font-size:13px; font-weight:780; letter-spacing:-.03em; line-height:1.35; word-break:keep-all;}
   .alert p{font-size:11px; font-weight:600; color:var(--sub); margin-top:2px; line-height:1.5; word-break:keep-all;}
 
-  /* ── 히어로 (고양이 + 상태 말풍선) ──────────────────────────── */
-  .hero{
-    position:relative; overflow:hidden;
-    background:linear-gradient(162deg,#EAF3FF 0%,#F8FBFF 44%,#EDFBF4 100%);
-    border-radius:26px; padding:12px 14px 14px; margin-bottom:8px;
-    box-shadow:var(--sh-card);
+  /* ── 맨 위 방울이 (헤더 속 고양이 스티커) ───────────────────── */
+  .cat-top{
+    position:relative; flex:0 0 64px; width:64px; height:64px; margin-top:-2px;
+    border-radius:21px; overflow:hidden; display:grid; place-items:end center;
+    background:radial-gradient(118% 108% at 32% 0%, #FFFDF8 0%, #FFF4E6 58%, #FFE8CF 100%);
+    border:1px solid #F7E8D7;
+    box-shadow:0 1px 2px rgba(25,31,40,.05), 0 10px 20px -13px rgba(196,124,52,.55);
   }
-  .hero.tone-warn{background:linear-gradient(162deg,#FFF4E6 0%,#FFFBF5 46%,#F1FBF6 100%);}
-  .hero.tone-bad{background:linear-gradient(162deg,#FFEDEA 0%,#FFF8F6 46%,#F2FBF6 100%);}
-  .hero.tone-mute{background:linear-gradient(162deg,#F2F4F6 0%,#FAFBFC 50%,#F1F6F4 100%);}
-  .hero-inner{display:flex; align-items:center; gap:8px; position:relative; z-index:1;}
-  .cat-wrap{width:104px; flex:0 0 104px; display:grid; place-items:end center; position:relative; padding-bottom:6px;}
-  .cat-wrap:after{
-    content:""; position:absolute; left:50%; bottom:3px; width:64px; height:11px;
-    transform:translateX(-50%); border-radius:50%;
-    background:rgba(25,31,40,.10); filter:blur(3px);
+  .cat-top img{
+    position:relative; z-index:1; width:100%; height:100%; object-fit:cover; display:block;
+    border-radius:20px;
   }
-  .cat-img{
-    position:relative; z-index:1; width:100px; height:auto; display:block;
-    filter:drop-shadow(0 8px 10px rgba(25,31,40,.10));
-    animation:floaty 4.6s ease-in-out infinite;
+  .cat-top .live{
+    position:absolute; right:6px; bottom:6px; width:9px; height:9px; border-radius:50%; z-index:2;
+    background:var(--mint); box-shadow:0 0 0 2.5px #fff;
   }
-  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-  .bubble{
-    position:relative; flex:1; min-width:0; background:#fff; border-radius:16px;
-    padding:11px 13px 12px; box-shadow:0 2px 10px rgba(25,31,40,.07);
-  }
-  .bubble:before{
-    content:""; position:absolute; left:-5px; top:32px; width:11px; height:11px;
-    background:#fff; transform:rotate(45deg); border-radius:2px;
-    box-shadow:-1px 1px 2px rgba(25,31,40,.03);
-  }
-  .bub-line{font-size:13.5px; font-weight:800; letter-spacing:-.035em; line-height:1.42; word-break:keep-all;}
-  .bub-line em{font-style:normal; color:var(--blue-ink);}
-  .bub-sub{font-size:11px; font-weight:600; color:var(--sub); margin-top:3px; line-height:1.45; word-break:keep-all;}
-  .badges{display:flex; flex-wrap:wrap; gap:5px; margin-top:11px; position:relative; z-index:1;}
-  .badge{
-    display:inline-flex; align-items:center; gap:5px;
-    height:26px; padding:0 9px; border-radius:9px;
-    background:rgba(255,255,255,.86); color:var(--ink2);
-    font-size:11px; font-weight:700; white-space:nowrap;
-    box-shadow:0 1px 2px rgba(25,31,40,.04);
-  }
-  .badge i{width:5px; height:5px; border-radius:50%; background:var(--mint);}
-  .badge.b i{background:var(--blue);}
-  .badge.r i{background:var(--red);}
-  .badge.a i{background:var(--amber);}
-  .badge.muted{color:var(--sub); background:rgba(255,255,255,.6);}
-  .sparkle{position:absolute; color:#9BC6FF; opacity:.9; pointer-events:none;}
-  .sparkle.s1{right:12px; top:10px; animation:twinkle 3.2s ease-in-out infinite;}
-  .sparkle.s2{right:30px; top:30px; color:#8FE8C2; animation:twinkle 3.2s ease-in-out .9s infinite;}
+  .cat-top .live.off{background:#C3CAD1;}
+  .cat-top.tone-warn{background:radial-gradient(118% 108% at 32% 0%, #FFFDF8 0%, #FFF3DF 58%, #FFE4C2 100%); border-color:#F8E3C7;}
+  .cat-top.tone-bad{background:radial-gradient(118% 108% at 32% 0%, #FFFCFA 0%, #FFEEE8 58%, #FFDCD3 100%); border-color:#F9DBD3;}
+
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 
   /* 귀여운 애니메이션 */
-  @keyframes twinkle{0%,100%{opacity:.25; transform:scale(.85)}50%{opacity:.95; transform:scale(1.1)}}
   @keyframes bump{0%{transform:scale(1)}38%{transform:translateY(-3px) scale(1.14)}100%{transform:scale(1)}}
   @keyframes popIn{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
   .bump{animation:bump .36s var(--pop);}
@@ -684,7 +653,6 @@
     .rowline .seg{flex:1 1 100%; margin-top:5px;}
     .seg button{font-size:10.5px;}
     .chips.qty .chip{padding:0 4px; font-size:11px;}
-    .badge{font-size:10.5px;}
   }
 </style>
 </head>
@@ -1392,8 +1360,15 @@
     }
     document.getElementById('topbar').innerHTML =
       '<div class="hd-top"><div class="hd-txt"><div class="date-row">' + left + '</div>' + head + '</div>' +
-      '<div class="avatar" aria-hidden="true"><img src="' + CHAR_HEAD + '" alt="">' +
-      (shareReady() && !share.error ? '<span class="live"></span>' : '') + '</div></div>';
+      catTopHTML(state.tab === 'today' ? a : null) + '</div>';
+  }
+
+  /* 맨 위에 얹는 방울이 스티커 (말풍선·박스 없이 헤더에만) */
+  function catTopHTML(a) {
+    var tone = a && a.accent === 'bad' ? ' tone-bad' : (a && a.accent === 'warn' ? ' tone-warn' : '');
+    return '<div class="cat-top' + tone + '" aria-hidden="true">' +
+      '<img class="cat-face" src="' + CHAR_HEAD + '" alt="">' +
+      (shareReady() && !share.error ? '<span class="live"></span>' : '') + '</div>';
   }
 
   function renderTabbar() {
@@ -1424,24 +1399,6 @@
         '<span class="alert-ico">' + I.alert + '</span>' +
         '<div><b>' + esc(a.title) + '</b><p>' + esc(a.desc) + '</p></div></div>';
     }).join('') + '</div>';
-  }
-
-  function heroHTML(a, e) {
-    var tone = a.mood === 'worry' ? 'tone-bad' : (a.mood === 'hungry' ? 'tone-warn' : (a.blank ? 'tone-mute' : ''));
-    var badges = [];
-    if (peeTotal(e) > 0) badges.push('<span class="badge b"><i></i>감자 ' + peeTotal(e) + '개</span>');
-    if (e.poop) badges.push('<span class="badge"><i></i>맛동산 ' + lab(LEVELS, e.poop) + (e.poopTex ? '·' + lab(STOOL, e.poopTex) : '') + '</span>');
-    if (e.eat) badges.push('<span class="badge"><i></i>식사 ' + lab(EAT, e.eat) + '</span>');
-    if (a.alerts.length) badges.push('<span class="badge r"><i></i>주의 ' + a.alerts.length + '</span>');
-    if (String(e.weight || '').trim()) badges.push('<span class="badge a"><i></i>' + esc(e.weight) + 'kg</span>');
-    if (!badges.length) badges.push('<span class="badge muted">감자 · 맛동산 · 식사</span>');
-    return '<section class="hero ' + tone + '">' +
-      '<span class="sparkle s1">' + I.spark + '</span><span class="sparkle s2">' + I.spark + '</span>' +
-      '<div class="hero-inner"><div class="cat-wrap"><img class="cat-img" src="' + CHAR_BODY + '" alt="" width="549" height="760"></div>' +
-        '<div class="bubble"><p class="bub-line">' + esc(a.bubble) + '</p>' +
-        '<p class="bub-sub">' + esc(a.sub || '오늘도 잘 지내고 있어요') + '</p></div></div>' +
-      '<div class="badges">' + badges.join('') + '</div>' +
-      '</section>';
   }
 
   function peeTile(size, label, iconW, v) {
@@ -1480,7 +1437,6 @@
         (isT ? '' : '<button type="button" class="todaychip" data-act="goToday">오늘</button>') +
       '</div>' +
       alertsHTML(a.alerts) +
-      heroHTML(a, e) +
 
       '<section class="card">' +
         '<div class="card-hd"><div><div class="card-title"><span class="dot"></span>감자</div>' +

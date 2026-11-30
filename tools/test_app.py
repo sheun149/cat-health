@@ -221,13 +221,19 @@ def main():
         check("오늘 · 카드 4장", page.locator("#view .card").count() == 4, page.locator("#view .card").count())
         check("오늘 · 헤더 이름", "보리" in page.inner_text(".hd h1"), page.inner_text(".hd h1").replace("\n", " / "))
         check("오늘 · 건강 문구", "아주 건강해요" in page.inner_text(".hd h1"), page.inner_text(".hd h1"))
-        check("오늘 · 귀여운 멘트", "지냈냥" in page.inner_text(".bub-line"), page.inner_text(".bub-line"))
+        check("오늘 · 히어로/말풍선 없음", page.locator(".hero").count() == 0 and page.locator(".bubble").count() == 0,
+              page.locator(".hero, .bubble").count())
+        check("오늘 · 말풍선 문구 없음", "지냈냥" not in page.inner_text("body"))
+        check("오늘 · 감자 카드가 맨 위", page.evaluate(
+            "() => document.querySelector('#view .card .card-title').textContent.trim()") == "감자",
+            page.evaluate("() => document.querySelector('#view .card .card-title').textContent.trim()"))
         check("오늘 · 조사 맞춤", "보리는" in page.inner_text(".hd h1"), page.inner_text(".hd h1").replace("\n", " / "))
-        check("오늘 · 방울이 캐릭터", page.locator(".hero img.cat-img").count() == 1)
-        check("오늘 · 캐릭터 내장(data URL)", page.get_attribute(".hero img.cat-img", "src").startswith("data:image/"))
-        check("오늘 · 캐릭터 로드됨", page.evaluate("document.querySelector('.hero img.cat-img').naturalWidth") > 300,
-              page.evaluate("document.querySelector('.hero img.cat-img').naturalWidth"))
-        check("오늘 · 아바타 캐릭터", page.locator(".avatar img").count() == 1)
+        check("오늘 · 맨 위 방울이", page.locator(".hd .cat-top img.cat-face").count() == 1,
+              page.locator(".hd .cat-top img.cat-face").count())
+        check("오늘 · 캐릭터 내장(data URL)", page.get_attribute(".cat-top img", "src").startswith("data:image/"))
+        check("오늘 · 캐릭터 로드됨", page.evaluate("document.querySelector('.cat-top img').naturalWidth") > 100,
+              page.evaluate("document.querySelector('.cat-top img').naturalWidth"))
+        check("오늘 · 고양이 스티커 1개", page.locator(".hd .cat-top").count() == 1, page.locator(".hd .cat-top").count())
         check("오늘 · 기록 완성도 없음", page.locator(".meter").count() == 0)
         check("오늘 · 감자 합계 3", page.inner_text("#peeSum") == "3", page.inner_text("#peeSum"))
         check("오늘 · 선택 세그먼트 1개(식사)", page.locator(".seg button.on").count() == 1, page.locator(".seg button.on").count())
@@ -315,7 +321,8 @@ def main():
         page.wait_for_timeout(300)
         check("구토 기록일 · 주의 배너", "구토를 기록했어요" in page.inner_text(".alerts"), page.inner_text(".alerts"))
         check("구토 기록일 · 헤더 톤", "살펴봐" in page.inner_text(".hd h1"), page.inner_text(".hd h1").replace("\n", " / "))
-        check("구토 기록일 · 걱정 톤", "tone-bad" in page.get_attribute(".hero", "class"))
+        check("구토 기록일 · 걱정 톤", "tone-bad" in page.get_attribute(".cat-top", "class"),
+              page.get_attribute(".cat-top", "class"))
         page.screenshot(path=str(TMP / "qa-alert-day.png"))
         page.click('[data-act="goToday"]')
         page.wait_for_timeout(200)
@@ -500,7 +507,7 @@ def main():
         check("공유 · 방 데이터 10일", len(MOCK.entries(ROOM)) == 10, len(MOCK.entries(ROOM)))
         check("공유 · 연결 상태 문구", "연결됨" in page.inner_text(".share-status"), page.inner_text(".share-status"))
         check("공유 · 연결 후 방 코드 표시", ROOM in page.inner_text(".code-box"), page.inner_text(".code-box"))
-        check("공유 · 아바타 라이브 점", page.locator(".avatar .live").count() == 1)
+        check("공유 · 고양이 라이브 점", page.locator(".cat-top .live").count() == 1)
 
         page.click('[data-act="tab"][data-v="today"]')
         page.wait_for_timeout(300)
@@ -660,7 +667,7 @@ def main():
         fpage.wait_for_timeout(350)
         check("빈 상태 · 문구", "아직 기록이 없어요" in fpage.inner_text(".hd"), fpage.inner_text(".hd h1").replace("\n", " / "))
         check("빈 상태 · 기본 이름", "고양이" in fpage.inner_text(".hd h1"), fpage.inner_text(".hd h1").replace("\n", " / "))
-        check("빈 상태 · 캐릭터", fpage.locator(".hero img.cat-img").count() == 1)
+        check("빈 상태 · 캐릭터", fpage.locator(".cat-top img.cat-face").count() == 1)
         check("빈 상태 · 합계 0", fpage.inner_text("#peeSum") == "0")
         fpage.screenshot(path=str(TMP / "qa-empty.png"))
         fresh.close()

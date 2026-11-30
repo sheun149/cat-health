@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""확인용 스크린샷: 오늘 화면 · 달력(한눈에) · 캐릭터.
+"""확인용 스크린샷: 오늘 화면 · 달력(한눈에 10일 블록) · 캐릭터.
 
 390×844 모바일 뷰포트, device_scale_factor 2.
-결과: /workspace/downloads/cat-health-v2/
+결과: /workspace/downloads/cat-health-v4/
 """
 import datetime
 import http.server
@@ -21,7 +21,7 @@ os.environ.setdefault(
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = pathlib.Path("/workspace/downloads/cat-health-v2")
+OUT = pathlib.Path("/workspace/downloads/cat-health-v4")
 OUT.mkdir(parents=True, exist_ok=True)
 TODAY = datetime.datetime.now(zoneinfo.ZoneInfo("Asia/Seoul")).date()
 
@@ -115,7 +115,7 @@ def main():
         page.evaluate("window.scrollTo(0,0)")
         page.wait_for_timeout(500)
         page.screenshot(path=str(OUT / "01-today-top.png"))
-        page.locator(".hero").screenshot(path=str(OUT / "01b-hero.png"))
+        page.locator(".hd").screenshot(path=str(OUT / "01b-header-cat.png"))
         clean_shot("01-today.png")
         page.reload(wait_until="networkidle")
         page.wait_for_timeout(600)
