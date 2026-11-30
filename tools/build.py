@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """단일 파일 PWA 빌드: shell.html + app.js + 아이콘(512/180) + 방울이 캐릭터(webp) → index.html
 
-- apple-touch-icon 에는 180×180 방울이 얼굴 아이콘을,
+- apple-touch-icon 에는 180×180 방울이 전신 배지 아이콘을,
 - manifest 에는 512×512 아이콘을 data URL 로 심습니다(외부 파일/CDN 의존 없음).
 """
 import base64
