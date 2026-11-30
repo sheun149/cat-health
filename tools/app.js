@@ -31,12 +31,9 @@
     { k: 'some', l: '조금', tone: 'warn', s: '조금' },
     { k: 'barely', l: '거의 안 먹음', tone: 'bad', s: '거의X' }
   ];
-  var WATER = [
-    { k: 'none', l: '거의 안 마심', tone: 'bad', s: '거의X' },
-    { k: 'little', l: '적음', tone: 'warn', s: '적' },
-    { k: 'normal', l: '보통', tone: 'blue', s: '보' },
-    { k: 'lots', l: '많음', tone: 'blue', s: '많' }
-  ];
+  /* 방울이(치즈 태비) 캐릭터 — 빌드 때 data URL 로 심어집니다 */
+  var CHAR_BODY = '__BANGWOOL_DATA__';
+  var CHAR_HEAD = '__BANGWOOL_HEAD_DATA__';
   var FLAGS = [
     { k: 'vomit', l: '구토', s: '토', ico: 'vomit' },
     { k: 'noAppetite', l: '식욕부진', s: '식', ico: 'bowl' },
@@ -103,84 +100,6 @@
       '</svg>';
   }
 
-  /* 고양이 얼굴(아바타) */
-  function catHead(mood) {
-    var eyes = '';
-    if (mood === 'happy' || mood === 'proud') {
-      eyes = '<path d="M20.4 35.4c1.5-2 4.2-2 5.7 0M37.9 35.4c1.5-2 4.2-2 5.7 0" stroke="#5B4636" stroke-width="2.1" stroke-linecap="round" fill="none"/>';
-    } else if (mood === 'sleepy') {
-      eyes = '<path d="M20.4 34.6c1.5 2 4.2 2 5.7 0M37.9 34.6c1.5 2 4.2 2 5.7 0" stroke="#5B4636" stroke-width="2.1" stroke-linecap="round" fill="none"/>';
-    } else {
-      eyes = '<g class="eye-pop"><ellipse cx="23.2" cy="34.8" rx="2.4" ry="2.7" fill="#43342A"/><ellipse cx="40.8" cy="34.8" rx="2.4" ry="2.7" fill="#43342A"/>' +
-        '<circle cx="23.9" cy="33.9" r=".75" fill="#fff"/><circle cx="41.5" cy="33.9" r=".75" fill="#fff"/></g>';
-    }
-    if (mood === 'worry') {
-      eyes += '<path d="M19.6 29.4l5.2 1.6M44.4 29.4l-5.2 1.6" stroke="#B08A6E" stroke-width="1.5" stroke-linecap="round"/>';
-    }
-    var mouth = '<path d="M32 41.4v1.7M32 43.1c-1.2 1.3-3 .9-3.5-.3M32 43.1c1.2 1.3 3 .9 3.5-.3" stroke="#A5805F" stroke-width="1.3" stroke-linecap="round" fill="none"/>';
-    if (mood === 'hungry') mouth = '<ellipse cx="32" cy="45.6" rx="2.6" ry="2.1" fill="#E98B7A"/><path d="M30.6 46.4c.9.7 1.9.7 2.8 0" stroke="#C96B5B" stroke-width="1" stroke-linecap="round" fill="none"/>';
-    if (mood === 'worry') mouth = '<path d="M29.4 45.4c1.6-1.2 3.4-1.2 5.2 0" stroke="#A5805F" stroke-width="1.4" stroke-linecap="round" fill="none"/>';
-    var extra = '';
-    if (mood === 'thirsty' || mood === 'worry') {
-      extra += '<g class="sweat"><path d="M53 22.6c1.7 2.2 3 3.6 3 5.2a3 3 0 0 1-6 0c0-1.6 1.3-3 3-5.2Z" fill="#7EC0FF" opacity=".95"/><path d="M51.7 26.6c.2.7.6 1.2 1.1 1.4" stroke="#fff" stroke-width=".9" stroke-linecap="round"/></g>';
-    }
-    return '<svg class="cat" viewBox="0 0 64 64" aria-hidden="true">' +
-      '<g class="ear-l"><path d="M14.6 27.4 11.4 8.6l16 10.2Z" fill="#FFE8D4" stroke="#F0C9A8" stroke-width="1.4" stroke-linejoin="round"/><path d="M16.2 24.2 15 12.8l7.4 6.2Z" fill="#FFC3A6"/></g>' +
-      '<g class="ear-r"><path d="M49.4 27.4 52.6 8.6l-16 10.2Z" fill="#FFE8D4" stroke="#F0C9A8" stroke-width="1.4" stroke-linejoin="round"/><path d="M47.8 24.2 49 12.8l-7.4 6.2Z" fill="#FFC3A6"/></g>' +
-      '<ellipse cx="32" cy="36" rx="21.5" ry="18.6" fill="#FFE8D4" stroke="#F0C9A8" stroke-width="1.4"/>' +
-      '<ellipse cx="32" cy="43.4" rx="10.6" ry="7.4" fill="#FFF8F0"/>' +
-      '<ellipse cx="17.6" cy="41" rx="4.4" ry="2.7" fill="#FFB6A3" opacity=".55"/>' +
-      '<ellipse cx="46.4" cy="41" rx="4.4" ry="2.7" fill="#FFB6A3" opacity=".55"/>' +
-      eyes + extra +
-      '<path d="M29.5 39.4h5l-2.5 2.7Z" fill="#E98B7A"/>' + mouth +
-      '<path d="M9.4 36.6H4.2M9.8 40l-5 1.8M54.6 36.6h5.2M54.2 40l5 1.8" stroke="#E9C4A6" stroke-width="1.1" stroke-linecap="round"/>' +
-      '</svg>';
-  }
-
-  /* 앉아 있는 고양이(히어로) */
-  function catSit(mood) {
-    var eyes = '';
-    if (mood === 'happy' || mood === 'proud') {
-      eyes = '<path d="M35.4 43.4c1.9-2.6 5.4-2.6 7.3 0M57.3 43.4c1.9-2.6 5.4-2.6 7.3 0" stroke="#5B4636" stroke-width="2.5" stroke-linecap="round" fill="none"/>';
-    } else if (mood === 'sleepy') {
-      eyes = '<path d="M35.4 42.6c1.9 2.4 5.4 2.4 7.3 0M57.3 42.6c1.9 2.4 5.4 2.4 7.3 0" stroke="#5B4636" stroke-width="2.5" stroke-linecap="round" fill="none"/>';
-    } else {
-      eyes = '<g class="eye-pop"><ellipse cx="39" cy="43" rx="2.9" ry="3.2" fill="#43342A"/><ellipse cx="61" cy="43" rx="2.9" ry="3.2" fill="#43342A"/>' +
-        '<circle cx="39.9" cy="41.9" r=".9" fill="#fff"/><circle cx="61.9" cy="41.9" r=".9" fill="#fff"/></g>';
-    }
-    if (mood === 'worry') {
-      eyes += '<path d="M34.6 36.2l6.2 1.9M65.4 36.2l-6.2 1.9" stroke="#B08A6E" stroke-width="1.7" stroke-linecap="round"/>';
-    }
-    var mouth = '<path d="M50 50.6v2M50 52.6c-1.4 1.5-3.6 1-4.2-.4M50 52.6c1.4 1.5 3.6 1 4.2-.4" stroke="#A5805F" stroke-width="1.5" stroke-linecap="round" fill="none"/>';
-    if (mood === 'hungry') mouth = '<ellipse cx="50" cy="55" rx="3" ry="2.4" fill="#E98B7A"/><path d="M48.4 55.8c1 .8 2.2.8 3.2 0" stroke="#C96B5B" stroke-width="1.1" stroke-linecap="round" fill="none"/>';
-    if (mood === 'worry') mouth = '<path d="M47 55.4c2-1.4 4-1.4 6 0" stroke="#A5805F" stroke-width="1.6" stroke-linecap="round" fill="none"/>';
-    var extra = '';
-    if (mood === 'thirsty' || mood === 'worry') {
-      extra += '<g class="sweat"><path d="M78 28.6c2 2.6 3.5 4.3 3.5 6.2a3.5 3.5 0 0 1-7 0c0-1.9 1.5-3.6 3.5-6.2Z" fill="#7EC0FF"/><path d="M76.5 33.4c.2.8.7 1.4 1.3 1.6" stroke="#fff" stroke-width="1" stroke-linecap="round"/></g>';
-    }
-    if (mood === 'happy' || mood === 'proud') {
-      extra += '<path d="M22 18.6c.5 3.3 2 4.8 5.3 5.3-3.3.5-4.8 2-5.3 5.3-.5-3.3-2-4.8-5.3-5.3 3.3-.5 4.8-2 5.3-5.3Z" fill="#FFD166" opacity=".75"/>' +
-        '<path d="M80 20.6c.4 2.4 1.5 3.5 3.9 3.9-2.4.4-3.5 1.5-3.9 3.9-.4-2.4-1.5-3.5-3.9-3.9 2.4-.4 3.5-1.5 3.9-3.9Z" fill="#8FE8C2" opacity=".8"/>';
-    }
-    return '<svg class="cat" viewBox="0 0 100 112" aria-hidden="true">' +
-      '<g class="tail"><path d="M70 100c16 3 25-11 19-23" stroke="#FFD9BC" stroke-width="9" stroke-linecap="round" fill="none"/></g>' +
-      '<g class="ear-l"><path d="M28.6 41 25 14.4l20 13.6Z" fill="#FFE8D4" stroke="#F0C9A8" stroke-width="1.7" stroke-linejoin="round"/><path d="M30.4 37.4 28.8 20l11.2 8.2Z" fill="#FFC3A6"/></g>' +
-      '<g class="ear-r"><path d="M71.4 41 75 14.4 55 28Z" fill="#FFE8D4" stroke="#F0C9A8" stroke-width="1.7" stroke-linejoin="round"/><path d="M69.6 37.4 71.2 20l-11.2 8.2Z" fill="#FFC3A6"/></g>' +
-      '<path d="M31 108c-6-20-1-40 19-40s25 20 19 40Z" fill="#FFE8D4" stroke="#F0C9A8" stroke-width="1.7" stroke-linejoin="round"/>' +
-      '<ellipse cx="40" cy="105.4" rx="8.6" ry="4.6" fill="#FFF6EC"/>' +
-      '<ellipse cx="60" cy="105.4" rx="8.6" ry="4.6" fill="#FFF6EC"/>' +
-      '<ellipse cx="50" cy="46" rx="26" ry="22.4" fill="#FFE8D4" stroke="#F0C9A8" stroke-width="1.7"/>' +
-      '<path d="M41.4 65.4q8.6 5.6 17.2 0" stroke="#00C471" stroke-width="3.4" stroke-linecap="round" fill="none"/>' +
-      '<circle cx="50" cy="67.6" r="2.7" fill="#00C471"/>' +
-      '<ellipse cx="50" cy="54" rx="12.4" ry="8.6" fill="#FFF8F0"/>' +
-      '<ellipse cx="33.4" cy="51.6" rx="5.4" ry="3.3" fill="#FFB6A3" opacity=".55"/>' +
-      '<ellipse cx="66.6" cy="51.6" rx="5.4" ry="3.3" fill="#FFB6A3" opacity=".55"/>' +
-      eyes + extra +
-      '<path d="M46.9 50.2h6.2L50 53.4Z" fill="#E98B7A"/>' + mouth +
-      '<path d="M21.6 46.6h-6.4M22 50.6l-6.2 2.1M78.4 46.6h6.4M78 50.6l6.2 2.1" stroke="#E9C4A6" stroke-width="1.3" stroke-linecap="round"/>' +
-      '</svg>';
-  }
-
   /* ── 날짜 도우미 ─────────────────────────────────────────── */
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -200,6 +119,15 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+
+  /* 받침에 맞춰 조사 고르기 (감자맛동산은 / 보리는) */
+  function josa(word, withBatchim, withoutBatchim) {
+    var t = String(word == null ? '' : word).replace(/\s/g, '');
+    if (!t) return withoutBatchim;
+    var c = t.charCodeAt(t.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return withoutBatchim;
+    return ((c - 0xAC00) % 28) ? withBatchim : withoutBatchim;
   }
 
   /* ── 상태 & 저장 ─────────────────────────────────────────── */
@@ -261,12 +189,11 @@
     e = (e && typeof e === 'object') ? e : {};
     var pee = (e.pee && typeof e.pee === 'object') ? e.pee : {};
     var flags = (e.flags && typeof e.flags === 'object') ? e.flags : {};
-    var out = Object.assign({}, e); /* 모르는 필드도 보존 */
+    var out = Object.assign({}, e); /* 모르는 필드도 보존 (예전 water 기록 포함) */
     out.pee = { s: num(pee.s), m: num(pee.m), l: num(pee.l) };
     out.poop = (e.poop == null || e.poop === '') ? null : String(e.poop);
     out.poopTex = (e.poopTex == null || e.poopTex === '') ? null : String(e.poopTex);
     out.eat = (e.eat == null || e.eat === '') ? null : String(e.eat);
-    out.water = (e.water == null || e.water === '') ? null : String(e.water);
     out.flags = Object.assign({}, flags);
     out.note = typeof e.note === 'string' ? e.note : (e.note == null ? '' : String(e.note));
     out.weight = e.weight == null ? '' : String(e.weight);
@@ -308,7 +235,7 @@
   function poopLevel(e) { for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].k === e.poop) return LEVELS[i]; return null; }
   function activeFlags(e) { return FLAGS.filter(function (f) { return !!(e.flags && e.flags[f.k]); }); }
   function isBlank(e) {
-    return peeTotal(e) === 0 && e.poop == null && e.eat == null && e.water == null &&
+    return peeTotal(e) === 0 && e.poop == null && e.eat == null &&
       activeFlags(e).length === 0 && !String(e.note || '').trim() && !String(e.weight || '').trim();
   }
   function isLoose(e) { return e.poopTex === 'soft' || e.poopTex === 'watery' || e.poopTex === 'blood'; }
@@ -318,8 +245,7 @@
     if (peeTotal(e) > 0) done++;
     if (e.poop != null) done++;
     if (e.eat != null) done++;
-    if (e.water != null) done++;
-    return Math.round(done / 4 * 100);
+    return Math.round(done / 3 * 100);
   }
   function recordedKeys() {
     return Object.keys(state.entries).filter(function (k) {
@@ -346,7 +272,6 @@
     if (peeTotal(e) > 0) bits.push('감자 ' + peeTotal(e) + '개');
     if (e.poop) bits.push('맛동산 ' + lab(LEVELS, e.poop));
     if (!bits.length && e.eat) bits.push('식사 ' + lab(EAT, e.eat));
-    if (!bits.length && e.water) bits.push('물 ' + lab(WATER, e.water));
     return bits.join(' · ') || '기록을 남겼어요';
   }
 
@@ -355,7 +280,6 @@
     if (peeTotal(e) > 0) bits.push('감자 ' + peeTotal(e) + '개');
     if (e.poop) bits.push('맛동산 ' + lab(LEVELS, e.poop));
     if (e.eat) bits.push('식사 ' + lab(EAT, e.eat));
-    if (e.water) bits.push('물 ' + lab(WATER, e.water));
     return bits.join(' · ');
   }
 
@@ -417,19 +341,16 @@
       r.bubble = '조금 신경 쓰이는 날이에요'; r.sub = '지금은 지켜보며 기록을 남겨요';
     } else if (e.eat === 'barely') {
       r.mood = 'hungry'; r.head = '밥을 거의 못 먹었어요'; r.accent = 'warn';
-      r.bubble = '밥이 조금 부족했어요'; r.sub = '물 한 모금 더 챙겨주세요';
+      r.bubble = '밥이 조금 부족했어요'; r.sub = '한 끼 더 챙겨줄까요? 사료 상태도 한번 봐주세요';
     } else if (al.length) {
       r.mood = 'worry'; r.head = '가볍게 지켜보는 중이에요'; r.accent = 'warn';
       r.bubble = '조금 지켜보고 있어요'; r.sub = al[0].title;
-    } else if (e.water === 'none' || e.water === 'little') {
-      r.mood = 'thirsty'; r.head = '물이 조금 부족해요'; r.accent = 'warn';
-      r.bubble = '물이 모자라냥'; r.sub = '물그릇을 새로 채워줄까요?';
     } else if (isLoose(e)) {
       r.mood = 'worry'; r.head = '배가 조금 예민해요'; r.accent = 'warn';
       r.bubble = '배가 조금 예민한 하루예요'; r.sub = '수분과 스트레스를 함께 봐주세요';
     } else if (pct >= 100) {
       r.mood = 'happy'; r.head = '아주 건강해요'; r.accent = 'good';
-      r.bubble = '오늘도 건강하게 캤다냥!'; r.sub = bubbleFacts(e);
+      r.bubble = '오늘도 건강하게 잘 지냈냥!'; r.sub = bubbleFacts(e);
     } else {
       r.mood = 'calm'; r.head = '기록을 채우는 중이에요'; r.accent = '';
       r.bubble = '오늘도 무난하냥'; r.sub = bubbleFacts(e);
@@ -758,21 +679,21 @@
     if (state.tab === 'today') {
       left = '<span class="date">' + fmtMD(k) + ' ' + fmtDow(k) + '</span>' +
         (k === todayKey() && streak >= 2 ? '<span class="streak">' + streak + '일 연속 기록</span>' : (k === todayKey() && streak === 1 ? '<span class="streak">오늘부터 기록</span>' : ''));
-      head = '<h1>' + (k === todayKey() ? '오늘 ' + esc(name) + '는' : fmtMD(k) + ' ' + esc(name) + '는') +
+      head = '<h1>' + (k === todayKey() ? '오늘 ' + esc(name) : fmtMD(k) + ' ' + esc(name)) + josa(name, '은', '는') +
         '<br><span class="accent ' + a.accent + '">' + esc(a.head) + '</span></h1>';
     } else if (state.tab === 'trend') {
       left = '<span class="date">최근 ' + state.range + '일 · 병원에 보여줄 요약</span>';
       head = '<h1>지난 흐름을<br><span class="accent">한눈에 봐요</span></h1>';
     } else if (state.tab === 'calendar') {
-      left = '<span class="date">기록 달력 · ' + fmtMonth(state.viewMonth) + '</span>';
-      head = '<h1>기록한 날을<br><span class="accent">달력으로 봐요</span></h1>';
+      left = '<span class="date">한 달 한눈에 · ' + fmtMonth(state.viewMonth) + '</span>';
+      head = '<h1>한 달 기록을<br><span class="accent">한눈에 봐요</span></h1>';
     } else {
       left = '<span class="date">프로필 · 백업 · 가족 공유</span>';
       head = '<h1>' + esc(name) + '<br><span class="accent">우리 고양이</span></h1>';
     }
     document.getElementById('topbar').innerHTML =
       '<div class="hd-top"><div class="hd-txt"><div class="date-row">' + left + '</div>' + head + '</div>' +
-      '<div class="avatar" aria-hidden="true">' + catHead(a.mood) +
+      '<div class="avatar" aria-hidden="true"><img src="' + CHAR_HEAD + '" alt="">' +
       (shareReady() && !share.error ? '<span class="live"></span>' : '') + '</div></div>';
   }
 
@@ -806,23 +727,20 @@
   }
 
   function heroHTML(a, e) {
-    var tone = a.mood === 'worry' ? 'tone-bad' : (a.mood === 'hungry' || a.mood === 'thirsty' ? 'tone-warn' : (a.blank ? 'tone-mute' : ''));
+    var tone = a.mood === 'worry' ? 'tone-bad' : (a.mood === 'hungry' ? 'tone-warn' : (a.blank ? 'tone-mute' : ''));
     var badges = [];
     if (peeTotal(e) > 0) badges.push('<span class="badge b"><i></i>감자 ' + peeTotal(e) + '개</span>');
-    if (e.poop) badges.push('<span class="badge"><i></i>맛동산 ' + lab(LEVELS, e.poop) + '</span>');
+    if (e.poop) badges.push('<span class="badge"><i></i>맛동산 ' + lab(LEVELS, e.poop) + (e.poopTex ? '·' + lab(STOOL, e.poopTex) : '') + '</span>');
     if (e.eat) badges.push('<span class="badge"><i></i>식사 ' + lab(EAT, e.eat) + '</span>');
-    if (e.water) badges.push('<span class="badge b"><i></i>물 ' + lab(WATER, e.water) + '</span>');
     if (a.alerts.length) badges.push('<span class="badge r"><i></i>주의 ' + a.alerts.length + '</span>');
     if (String(e.weight || '').trim()) badges.push('<span class="badge a"><i></i>' + esc(e.weight) + 'kg</span>');
-    if (!badges.length) badges.push('<span class="badge muted">감자 · 맛동산 · 식사 · 물</span>');
-    var done = Math.round(a.pct / 25);
+    if (!badges.length) badges.push('<span class="badge muted">감자 · 맛동산 · 식사</span>');
     return '<section class="hero ' + tone + '">' +
       '<span class="sparkle s1">' + I.spark + '</span><span class="sparkle s2">' + I.spark + '</span>' +
-      '<div class="hero-inner"><div class="cat-wrap">' + catSit(a.mood) + '</div>' +
+      '<div class="hero-inner"><div class="cat-wrap"><img class="cat-img" src="' + CHAR_BODY + '" alt="" width="549" height="760"></div>' +
         '<div class="bubble"><p class="bub-line">' + esc(a.bubble) + '</p>' +
         '<p class="bub-sub">' + esc(a.sub || '오늘도 잘 지내고 있어요') + '</p></div></div>' +
       '<div class="badges">' + badges.join('') + '</div>' +
-      '<div class="meter"><span>기록 완성도</span><div class="meter-bar"><i style="width:' + a.pct + '%"></i></div><span>' + done + '/4 · ' + a.pct + '%</span></div>' +
       '</section>';
   }
 
@@ -849,7 +767,6 @@
       return chipBtn('poopTex', t.k, t.l, e.poopTex === t.k, t.tone);
     }).join('');
     var eatSeg = EAT.map(function (x) { return segBtn('eat', x.k, x.l, e.eat === x.k, x.tone); }).join('');
-    var waterSeg = WATER.map(function (x) { return segBtn('water', x.k, x.l, e.water === x.k, x.tone); }).join('');
     var flagChips = FLAGS.map(function (f) {
       return '<button type="button" class="flag' + (e.flags && e.flags[f.k] ? ' on' : '') + '" data-act="flag" data-v="' + f.k + '"' +
         ' aria-pressed="' + (e.flags && e.flags[f.k] ? 'true' : 'false') + '">' + I[f.ico] + f.l + '</button>';
@@ -888,13 +805,11 @@
       '</section>' +
 
       '<section class="card">' +
-        '<div class="card-hd"><div><div class="card-title"><span class="dot"></span>식사 · 음수</div>' +
-          '<div class="card-sub">밥 먹은 정도와 물 마신 양</div></div>' +
+        '<div class="card-hd"><div><div class="card-title"><span class="dot"></span>식사</div>' +
+          '<div class="card-sub">밥 먹은 정도</div></div>' +
           '<span class="pill ' + (e.eat === 'barely' ? 'warn' : 'good') + '">' + (e.eat === 'barely' ? '조금 걱정' : (e.eat ? '기록됨' : '아직')) + '</span></div>' +
         '<div class="rowline"><span class="ricon a">' + I.bowl + '</span><span class="name">식사</span>' +
           '<div class="seg">' + eatSeg + '</div></div>' +
-        '<div class="rowline"><span class="ricon b">' + I.drop + '</span><span class="name">음수</span>' +
-          '<div class="seg">' + waterSeg + '</div></div>' +
       '</section>' +
 
       '<section class="card">' +
@@ -902,7 +817,7 @@
           '<div class="card-sub">평소와 다른 점을 표시해 두세요</div></div>' +
           (activeFlags(e).length ? '<span class="pill bad">' + activeFlags(e).length + '가지</span>' : '<span class="pill mute">이상 없음</span>') + '</div>' +
         '<div class="chips grid3">' + flagChips + '</div>' +
-        '<textarea class="memo" id="memo" rows="2" maxlength="400" placeholder="한 줄 메모 · 예: 사료 바꿈, 토 2번, 물 많이 마심">' + esc(e.note) + '</textarea>' +
+        '<textarea class="memo" id="memo" rows="2" maxlength="400" placeholder="한 줄 메모 · 예: 사료 바꿈, 밤에 두 번 토함">' + esc(e.note) + '</textarea>' +
       '</section>' +
 
       '<p class="savehint">' + I.check + '이 기기에 자동 저장돼요' + (shareReady() ? ' · 남편과 공유 중' : '') + '</p>';
@@ -1051,10 +966,6 @@
       .map(function (x) { return x.l + ' ' + recs.filter(function (d) { return d.e.eat === x.k; }).length + '일'; }).join(', ');
     if (etxt) out.push('· 식사: ' + etxt);
 
-    var wtxt = WATER.filter(function (x) { return recs.some(function (d) { return d.e.water === x.k; }); })
-      .map(function (x) { return x.l + ' ' + recs.filter(function (d) { return d.e.water === x.k; }).length + '일'; }).join(', ');
-    if (wtxt) out.push('· 음수: ' + wtxt);
-
     var fl = FLAGS.map(function (f) {
       var n = recs.filter(function (d) { return d.e.flags && d.e.flags[f.k]; }).length;
       return n ? f.l + ' ' + n + '일' : '';
@@ -1092,8 +1003,9 @@
     var ws = days.filter(function (d) { return String(d.e.weight || '').trim() && isFinite(parseFloat(d.e.weight)); });
     if (ws.length) {
       var lastW = parseFloat(ws[ws.length - 1].e.weight);
+      var wDiff = ws.length > 1 ? lastW - parseFloat(ws[0].e.weight) : 0;
       weightLine = '<p class="subtle" style="margin:-3px 0 10px">최근 체중 <b>' + lastW.toFixed(1) + 'kg</b> · ' + fmtShort(ws[ws.length - 1].k) +
-        (ws.length > 1 ? ' · ' + fmtShort(ws[0].k) + '보다 ' + (lastW - parseFloat(ws[0].e.weight) >= 0 ? '+' : '−') + Math.abs(lastW - parseFloat(ws[0].e.weight)).toFixed(1) + 'kg' : '') + '</p>';
+        (ws.length > 1 && Math.abs(wDiff) >= 0.05 ? ' · ' + fmtShort(ws[0].k) + '보다 ' + (wDiff > 0 ? '+' : '−') + Math.abs(wDiff).toFixed(1) + 'kg' : '') + '</p>';
     }
 
     var rows = days.map(function (d) {
@@ -1154,29 +1066,96 @@
       '<p class="disclaimer">이 수첩은 진단을 대신하지 않아요.<br>급격한 변화가 있으면 동물병원에 문의해 주세요.</p>';
   }
 
-  /* ── 달력 화면 ───────────────────────────────────────────── */
+  /* ── 달력 화면 (한 달 한눈에) ────────────────────────────── */
+  var EAT_MARK = { well: ['◎', 'good', '잘 먹음'], some: ['△', 'warn', '조금'], barely: ['✕', 'bad', '거의 안 먹음'] };
+
+  function calCell(k, cls, inner, label) {
+    return '<button type="button" class="c' + (cls ? ' ' + cls : '') + '" data-act="calPick" data-v="' + k + '"' +
+      ' aria-label="' + esc(label) + '">' + inner + '</button>';
+  }
+
+  function glanceBlock(ym, y, m, from, to, today) {
+    var n = to - from + 1;
+    var cols = 'grid-template-columns:31px repeat(' + n + ',1fr)';
+    var hdr = '<div class="grow hdr" style="' + cols + '"><span class="glab" aria-hidden="true"></span>';
+    var rowPee = '<div class="grow" style="' + cols + '"><span class="glab">감자</span>';
+    var rowPoop = '<div class="grow" style="' + cols + '"><span class="glab">맛동산</span>';
+    var rowEat = '<div class="grow" style="' + cols + '"><span class="glab">식사</span>';
+    var rowFlag = '<div class="grow" style="' + cols + '"><span class="glab">특이</span>';
+
+    for (var d = from; d <= to; d++) {
+      var k = ym + '-' + pad(d);
+      var dow = new Date(y, m - 1, d).getDay();
+      var e = entry(k);
+      var has = !isBlank(e);
+      var issue = has && hasIssue(e);
+      var dayCls = (dow === 0 ? ' sun' : '') + (dow === 6 ? ' sat' : '') +
+        (k === today ? ' today' : '') + (k > today ? ' future' : '');
+      var recCls = (has ? ' rec' : '') + dayCls;
+      var hasPoop = has && e.poop != null;
+      var hasEat = has && e.eat != null;
+      var hasFlag = has && (activeFlags(e).length > 0 || String(e.note || '').trim() !== '');
+      var lbl = fmtMD(k) + ' ' + WD[dow] + '요일';
+
+      hdr += calCell(k, dayCls.trim(), '<b>' + d + '</b><em>' + WD[dow] + '</em>', lbl + ' 기록 보기');
+
+      /* 감자 — 그날 소변 합계 */
+      var pv = peeTotal(e);
+      rowPee += calCell(k, recCls, has ? '<span class="num' + (pv ? '' : ' zero') + '">' + pv + '</span>' : '<span class="gdash">·</span>', lbl + ' 감자 ' + (has ? pv + '개' : '기록 없음'));
+
+      /* 맛동산 — 막대 높이 = 양, 빨강 = 묽음·설사 */
+      var bar;
+      if (!has || e.poop == null) {
+        bar = '<span class="gdash">·</span>';
+      } else {
+        var pl = poopLevel(e);
+        var lvl = pl ? pl.v : 0;
+        if (!lvl) {
+          bar = '<span class="bar" style="height:2px;background:#DDE2E7"></span>';
+        } else {
+          var bcls = isLoose(e) ? 'bad' : (e.poopTex === 'hard' ? 'soft' : '');
+          bar = '<span class="bar' + (bcls ? ' ' + bcls : '') + '" style="height:' + (3 + lvl * 3) + 'px"></span>';
+        }
+      }
+      rowPoop += calCell(k, (hasPoop ? ' rec' : '') + dayCls, bar, lbl + ' 맛동산 ' + (has && e.poop != null ? lab(LEVELS, e.poop) : '기록 없음') + (has && e.poopTex ? ' · ' + lab(STOOL, e.poopTex) : ''));
+
+      /* 식사 — ◎ 잘 먹음 · △ 조금 · ✕ 거의 안 먹음 */
+      var eatMark = has && e.eat ? EAT_MARK[e.eat] : null;
+      rowEat += calCell(k, (hasEat ? ' rec' : '') + dayCls, eatMark ? '<span class="eat ' + eatMark[1] + '">' + eatMark[0] + '</span>' : '<span class="gdash">·</span>', lbl + ' 식사 ' + (eatMark ? eatMark[2] : '기록 없음'));
+
+      /* 특이 — 토·식·활·숨… , 파란 점 = 메모 */
+      var fl = has ? activeFlags(e) : [];
+      var memoDot = (has && String(e.note || '').trim()) ? '<span class="memo-dot" aria-hidden="true"></span>' : '';
+      var flTxt = fl.slice(0, 2).map(function (f) { return f.s; }).join('');
+      var flInner = flTxt ? '<span class="fl">' + flTxt + '</span>' + memoDot : (memoDot ? '<span class="mm">✎</span>' : '<span class="gdash">·</span>');
+      rowFlag += calCell(k, (hasFlag ? ' rec' : '') + dayCls + (issue ? ' issue' : ''), flInner,
+        lbl + ' 특이사항 ' + (fl.length ? fl.map(function (f) { return f.l; }).join(', ') : (memoDot ? '메모 있음' : '없음')));
+    }
+    hdr += '</div>'; rowPee += '</div>'; rowPoop += '</div>'; rowEat += '</div>'; rowFlag += '</div>';
+    return '<div class="gblock">' + hdr + rowPee + rowPoop + rowEat + rowFlag + '</div>';
+  }
+
   function calendarHTML() {
     var ym = state.viewMonth;
     var mp = ym.split('-').map(Number);
     var y = mp[0], m = mp[1];
-    var firstDow = new Date(y, m - 1, 1).getDay();
     var dim = new Date(y, m, 0).getDate();
     var today = todayKey();
-    var cells = [], i, recCount = 0, issueCount = 0;
-    for (i = 0; i < firstDow; i++) cells.push('<div class="day blank"></div>');
+    var canNext = ym < monthKey(today);
+
+    var recCount = 0, issueCount = 0, noteCount = 0;
     for (var d = 1; d <= dim; d++) {
       var kk = ym + '-' + pad(d);
       var ee = entry(kk);
-      var has = !isBlank(ee);
-      var issue = has && hasIssue(ee);
-      if (has) recCount++;
-      if (issue) issueCount++;
-      var cls = 'day' + (has ? ' rec' : '') + (kk === today ? ' today' : '') + (kk > today ? ' future' : '');
-      var dots = (has || issue) ? '<span class="dots">' + (has ? '<i></i>' : '') + (issue ? '<i class="issue"></i>' : '') + '</span>' : '';
-      cells.push('<button type="button" class="' + cls + '" data-act="calPick" data-v="' + kk + '" aria-label="' + fmtMD(kk) + ' 기록 보기">' + d + dots + '</button>');
+      if (!isBlank(ee)) recCount++;
+      if (!isBlank(ee) && hasIssue(ee)) issueCount++;
+      if (!isBlank(ee) && String(ee.note || '').trim()) noteCount++;
     }
-    while (cells.length % 7 !== 0) cells.push('<div class="day blank"></div>');
-    var canNext = ym < monthKey(today);
+
+    var blocks = '';
+    for (var st = 1; st <= dim; st += 10) {
+      blocks += glanceBlock(ym, y, m, st, Math.min(st + 9, dim), today);
+    }
 
     var days = Object.keys(state.entries).filter(function (k) {
       return /^\d{4}-\d{2}-\d{2}$/.test(k) && monthKey(k) === ym && !isBlank(entry(k));
@@ -1203,13 +1182,18 @@
       '<div class="calbar"><button type="button" class="navbtn" data-act="calShift" data-v="-1" aria-label="이전 달">' + I.chevL + '</button>' +
         '<strong>' + fmtMonth(ym) + '</strong>' +
         '<button type="button" class="navbtn" data-act="calShift" data-v="1" aria-label="다음 달"' + (canNext ? '' : ' disabled') + '>' + I.chevR + '</button></div>' +
-      '<div class="week"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>' +
-      '<div class="grid">' + cells.join('') + '</div>' +
+      '<div class="glance">' + blocks + '</div>' +
       '<div class="cal-foot"><span><b>' + recCount + '</b>일 기록</span><span class="sep">·</span>' +
         '<span><b>' + issueCount + '</b>일 특이사항</span>' +
-        '<span class="cal-legend"><span><i style="background:#3182F6"></i>기록</span><span><i style="background:#F04452"></i>주의</span></span></div>' +
+        (noteCount ? '<span class="cal-legend">메모 ' + noteCount + '일</span>' : '') + '</div>' +
+      '<div class="glegend">' +
+        '<span><b>감자</b>그날 소변 개수</span>' +
+        '<span><b>맛동산</b>막대 높이 = 양 · <i style="background:#F2B23C"></i>딱딱함 <i style="background:#00C471"></i>보통 <i style="background:#F04452"></i>묽음·설사</span>' +
+        '<span><b>식사</b>◎ 잘 먹음 · △ 조금 · ✕ 거의 안 먹음</span>' +
+        '<span><b>특이</b>토·식·활·숨·기침·분비, 파란 점 = 메모' + (noteCount ? ' (' + noteCount + '일)' : '') + '</span>' +
+      '</div>' +
       '</section>' + review +
-      '<p class="disclaimer">날짜를 누르면 그 날 기록으로 바로 이동해요.</p>';
+      '<p class="disclaimer">칸을 누르면 그 날 기록으로 바로 이동해요.</p>';
   }
 
   /* ── 설정 화면 ───────────────────────────────────────────── */
@@ -1281,7 +1265,7 @@
     var shownW = p.weight || latestW;
     var recs = recordedKeys();
     return '<section class="card">' +
-        '<div class="prof-top"><span class="avatar lg" aria-hidden="true">' + catHead('happy') + '</span>' +
+        '<div class="prof-top"><span class="avatar lg" aria-hidden="true"><img src="' + CHAR_HEAD + '" alt=""></span>' +
           '<div class="prof-txt"><input class="nameinput" id="catName" value="' + esc(p.name || '고양이') + '" maxlength="14" placeholder="이름" aria-label="고양이 이름">' +
           '<p class="prof-sub">' + (p.age ? esc(p.age) + '살 · ' : '나이 미입력 · ') + (shownW ? esc(shownW) + 'kg' : '몸무게 미입력') + ' · ' + (recs.length ? recs.length + '일 기록' : '첫 기록 전') + '</p></div></div>' +
         '<div class="fgrid">' +
@@ -1523,7 +1507,6 @@
       case 'poop': toggleSingle('poop', v); break;
       case 'poopTex': toggleSingle('poopTex', v); break;
       case 'eat': toggleSingle('eat', v); break;
-      case 'water': toggleSingle('water', v); break;
       case 'flag': toggleFlag(v); break;
       case 'range':
         state.range = parseInt(v, 10) === 30 ? 30 : 7;

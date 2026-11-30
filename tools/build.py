@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""단일 파일 PWA 빌드: shell.html + app.js + icon-512.png → index.html
+"""단일 파일 PWA 빌드: shell.html + app.js + icon-512.png + 방울이 캐릭터(webp) → index.html
 
 - 아이콘은 data URL 로 심어 apple-touch-icon 에 넣고,
 - 같은 아이콘을 품은 manifest 도 data URL 로 심습니다(외부 파일/CDN 의존 없음).
@@ -14,6 +14,8 @@ ROOT = TOOLS.parent
 SHELL = TOOLS / "shell.html"
 APPJS = TOOLS / "app.js"
 ICON = ROOT / "icon-512.png"
+CHAR_BODY = ROOT / "bangwool.png"
+CHAR_HEAD = ROOT / "bangwool-head.webp"
 OUT = ROOT / "index.html"
 
 
@@ -29,7 +31,7 @@ def main():
     manifest = {
         "name": "우리 고양이 건강수첩",
         "short_name": "고양이수첩",
-        "description": "감자·맛동산·식사·음수량·특이사항을 하루 한 장으로 남기고 남편과 실시간으로 함께 보는 고양이 건강 기록",
+        "description": "감자·맛동산·식사·특이사항을 하루 한 장으로 남기고 남편과 실시간으로 함께 보는 고양이 건강 기록",
         "lang": "ko",
         "start_url": ".",
         "scope": ".",
@@ -46,9 +48,16 @@ def main():
         json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     ).decode("ascii")
 
+    def data_url(path):
+        mime = "image/webp" if path.suffix.lower() == ".webp" else "image/png"
+        return "data:" + mime + ";base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
     html = html.replace("__ICON_DATA__", icon_url)
     html = html.replace("__MANIFEST_DATA__", "data:application/json;base64," + manifest_b64)
-    html = html.replace("/*__APP_JS__*/", APPJS.read_text(encoding="utf-8"))
+    appjs = APPJS.read_text(encoding="utf-8")
+    appjs = appjs.replace("__BANGWOOL_DATA__", data_url(CHAR_BODY))
+    appjs = appjs.replace("__BANGWOOL_HEAD_DATA__", data_url(CHAR_HEAD))
+    html = html.replace("/*__APP_JS__*/", appjs)
 
     OUT.write_text(html, encoding="utf-8")
     print("built:", OUT.name, len(html), "bytes")

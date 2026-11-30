@@ -3,7 +3,7 @@
 preview/ 최종 스크린샷을 저장합니다.
 
 검증 범위
-  · 4탭 렌더 · 감자/맛동산/식사/음수/특이사항 입력 · 저장/새로고침 유지
+  · 4탭 렌더 · 감자/맛동산/식사/특이사항 입력(음수 항목 없음) · 저장/새로고침 유지
   · 날짜 이동 · 이상 징후 자동 주의 배너(2일 연속 식사 부족, 3일 연속 묽은 변, 구토/혈변)
   · 추이 7/30일 차트 · 수의사 요약 + 원문 복사 · 체중 입력/스파크라인
   · 달력 월 이동 · 날짜 탭 이동
@@ -16,6 +16,7 @@ preview/ 최종 스크린샷을 저장합니다.
   python3 downloads/cat-health-web/tools/test_app.py
 """
 import base64
+import calendar
 import datetime
 import http.server
 import json
@@ -75,7 +76,7 @@ ALERT_SEED = {
 }
 
 LEGACY = {
-    d(-3): {"pee": {"s": 1, "m": 2, "l": 0}, "poop": "normal", "poopTex": "soft", "eat": "some",
+    d(-3): {"pee": {"s": 1, "m": 2, "l": 0}, "poop": "normal", "poopTex": "soft", "eat": "some", "water": "little",
             "flags": {"vomit": True}, "note": "예전 기록", "weight": "4.4", "mood": "good"},
     d(-2): {"pee": {"s": 0, "m": 0, "l": 0}, "poop": "none", "poopTex": None, "eat": "well",
             "flags": {}, "note": "", "weight": ""},
@@ -220,13 +221,18 @@ def main():
         check("오늘 · 카드 4장", page.locator("#view .card").count() == 4, page.locator("#view .card").count())
         check("오늘 · 헤더 이름", "보리" in page.inner_text(".hd h1"), page.inner_text(".hd h1").replace("\n", " / "))
         check("오늘 · 건강 문구", "아주 건강해요" in page.inner_text(".hd h1"), page.inner_text(".hd h1"))
-        check("오늘 · 귀여운 멘트", "캤다냥" in page.inner_text(".bub-line"), page.inner_text(".bub-line"))
-        check("오늘 · 고양이 일러스트", page.locator(".hero svg.cat").count() == 1)
-        check("오늘 · 아바타 고양이", page.locator(".avatar svg").count() == 1)
+        check("오늘 · 귀여운 멘트", "지냈냥" in page.inner_text(".bub-line"), page.inner_text(".bub-line"))
+        check("오늘 · 조사 맞춤", "보리는" in page.inner_text(".hd h1"), page.inner_text(".hd h1").replace("\n", " / "))
+        check("오늘 · 방울이 캐릭터", page.locator(".hero img.cat-img").count() == 1)
+        check("오늘 · 캐릭터 내장(data URL)", page.get_attribute(".hero img.cat-img", "src").startswith("data:image/"))
+        check("오늘 · 캐릭터 로드됨", page.evaluate("document.querySelector('.hero img.cat-img').naturalWidth") > 300,
+              page.evaluate("document.querySelector('.hero img.cat-img').naturalWidth"))
+        check("오늘 · 아바타 캐릭터", page.locator(".avatar img").count() == 1)
+        check("오늘 · 기록 완성도 없음", page.locator(".meter").count() == 0)
         check("오늘 · 감자 합계 3", page.inner_text("#peeSum") == "3", page.inner_text("#peeSum"))
-        check("오늘 · 선택 세그먼트 2개(식사·음수)", page.locator(".seg button.on").count() == 2, page.locator(".seg button.on").count())
+        check("오늘 · 선택 세그먼트 1개(식사)", page.locator(".seg button.on").count() == 1, page.locator(".seg button.on").count())
         check("오늘 · 선택 칩 2개(양·상태)", page.locator(".chip.on").count() == 2, page.locator(".chip.on").count())
-        check("오늘 · 완성도 100%", "100%" in page.inner_text(".meter"), page.inner_text(".meter"))
+        check("오늘 · 음수 항목 없음", "음수" not in page.inner_text("#view") and page.locator('[data-act="water"]').count() == 0)
         check("오늘 · 탭 4개", page.locator(".tabbar .tab").count() == 4, page.locator(".tabbar .tab").count())
         check("오늘 · 탭 이름", page.locator(".tabbar .tab").all_inner_texts() == ["오늘", "추이", "달력", "설정"],
               page.locator(".tabbar .tab").all_inner_texts())
@@ -247,13 +253,14 @@ def main():
         check("감자 − 버튼 (중 1)", page.locator('.pee[data-size="m"] .num').inner_text() == "1")
         stored = page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:entries:v2'))['%s']" % d(0))
         check("감자 저장 형식 유지 pee{s,m,l}", stored["pee"] == {"s": 1, "m": 1, "l": 1}, stored.get("pee"))
+        check("예전 음수 값은 지우지 않고 보존", stored.get("water") == "normal", stored.get("water"))
 
         page.click('[data-act="eat"][data-v="well"]')
         page.wait_for_timeout(150)
-        check("같은 값 재탭 시 해제", page.locator(".seg button.on").count() == 1, page.locator(".seg button.on").count())
+        check("같은 값 재탭 시 해제", page.locator(".seg button.on").count() == 0, page.locator(".seg button.on").count())
         page.click('[data-act="eat"][data-v="well"]')
         page.wait_for_timeout(150)
-        check("다시 선택", page.locator(".seg button.on").count() == 2)
+        check("다시 선택", page.locator(".seg button.on").count() == 1)
 
         page.click('[data-act="poop"][data-v="none"]')
         page.wait_for_timeout(150)
@@ -308,7 +315,7 @@ def main():
         page.wait_for_timeout(300)
         check("구토 기록일 · 주의 배너", "구토를 기록했어요" in page.inner_text(".alerts"), page.inner_text(".alerts"))
         check("구토 기록일 · 헤더 톤", "살펴봐" in page.inner_text(".hd h1"), page.inner_text(".hd h1").replace("\n", " / "))
-        check("구토 기록일 · 고양이 표정(걱정)", page.locator(".hero .cat").count() == 1)
+        check("구토 기록일 · 걱정 톤", "tone-bad" in page.get_attribute(".hero", "class"))
         page.screenshot(path=str(TMP / "qa-alert-day.png"))
         page.click('[data-act="goToday"]')
         page.wait_for_timeout(200)
@@ -341,7 +348,7 @@ def main():
         clip = page.evaluate("() => navigator.clipboard.readText()")
         check("요약 복사 · 이름/지표", ("보리" in clip) and ("감자" in clip) and ("맛동산" in clip), clip.split("\n")[0])
         check("요약 복사 · 기간", "%s ~ %s" % (md(d(-6)), md(d(0))) in clip, clip.split("\n")[0])
-        check("요약 복사 · 음수 항목", "음수" in clip, clip[:200])
+        check("요약 복사 · 음수 없음", "음수" not in clip, clip[:200])
 
         page.fill("#weightInput", "4.58")
         page.click('[data-act="saveWeight"]')
@@ -357,9 +364,20 @@ def main():
         page.wait_for_timeout(400)
         check("달력 · 이번 달", page.inner_text(".calbar strong") == "%d년 %d월" % (TODAY.year, TODAY.month),
               page.inner_text(".calbar strong"))
-        check("달력 · 칸 30개 이상", page.locator(".day").count() >= 30, page.locator(".day").count())
-        check("달력 · 기록일 표시", page.locator(".day.rec").count() >= 7, page.locator(".day.rec").count())
-        check("달력 · 주의 점 표시", page.locator(".day .dots i.issue").count() >= 1, page.locator(".day .dots i.issue").count())
+        check("달력 · 10일 블록", page.locator(".gblock").count() == 3, page.locator(".gblock").count())
+        check("달력 · 감자/맛동산/식사/특이 행", page.locator(".gblock").first.locator(".glab").all_inner_texts()[1:5] == ["감자", "맛동산", "식사", "특이"],
+              page.locator(".gblock").first.locator(".glab").all_inner_texts()[1:5])
+        dim = calendar.monthrange(TODAY.year, TODAY.month)[1]
+        check("달력 · 날짜 칸 %d개" % dim, page.locator(".gblock .hdr .c").count() == dim, page.locator(".gblock .hdr .c").count())
+        check("달력 · 기록일 표시", page.locator(".gblock .c.rec").count() >= 7 * 4, page.locator(".gblock .c.rec").count())
+        glance = page.inner_text(".glance")
+        check("달력 · 감자 숫자", "3" in glance, glance.replace("\n", " ")[:60])
+        check("달력 · 식사 기호", "◎" in glance and "△" in glance and "✕" in glance, glance.replace("\n", " ")[:80])
+        check("달력 · 특이 글자", "토" in glance and "활" in glance, glance.replace("\n", " ")[:100])
+        check("달력 · 오늘 칸 강조", page.locator(".gblock .hdr .c.today").count() == 1, page.locator(".gblock .hdr .c.today").count())
+        check("달력 · 메모 점", page.locator(".gblock .memo-dot").count() >= 1, page.locator(".gblock .memo-dot").count())
+        check("달력 · 음수 없음", "음수" not in page.inner_text("#view"))
+        check("달력 · 읽는 법 안내", all(x in page.inner_text(".glegend") for x in ("감자", "맛동산", "식사", "특이")), page.inner_text(".glegend")[:40])
         check("달력 · 돌아보기 카드", page.locator(".card").count() >= 2, page.locator(".card").count())
         page.evaluate("window.scrollTo(0,0)")
         page.wait_for_timeout(2400)
@@ -373,7 +391,7 @@ def main():
         page.click('[data-act="calShift"][data-v="1"]')
         page.wait_for_timeout(300)
         check("달력 · 다음 달 버튼 비활성", page.locator('[data-act="calShift"][data-v="1"]').is_disabled())
-        page.click('[data-act="calPick"][data-v="%s"]' % d(-5))
+        page.locator('[data-act="calPick"][data-v="%s"]' % d(-5)).first.click()
         page.wait_for_timeout(350)
         check("달력 → 그날 기록으로", page.inner_text(".datebtn b") == "%d월 %d일" % (int(d(-5)[5:7]), int(d(-5)[8:10])),
               page.inner_text(".datebtn b"))
@@ -622,12 +640,13 @@ def main():
               opage.inner_text(".datebtn b"))
         check("구버전 · 묽음 칩 표시", opage.locator(".chip.on").count() == 2, opage.locator(".chip.on").count())
         check("구버전 · 메모 유지", opage.input_value("#memo") == "예전 기록", opage.input_value("#memo"))
-        check("구버전 · 음수 미선택", opage.locator("#view .card").nth(2).locator(".rowline").nth(1).locator(".seg button.on").count() == 0)
+        check("구버전 · 음수 항목 숨김", "음수" not in opage.inner_text("#view"))
         opage.click('[data-act="peeAdd"][data-size="s"]')
         opage.wait_for_timeout(300)
         lstore = opage.evaluate("() => JSON.parse(localStorage.getItem('cat-health:entries:v2'))")
         check("구버전 · 알 수 없는 필드 보존", lstore[d(-3)].get("mood") == "good", lstore[d(-3)].get("mood"))
         check("구버전 · 기존 값 보존", lstore[d(-3)]["poopTex"] == "soft" and lstore[d(-3)]["note"] == "예전 기록")
+        check("구버전 · 음수 데이터 보존", lstore[d(-3)].get("water") == "little", lstore[d(-3)].get("water"))
         opage.screenshot(path=str(TMP / "qa-legacy.png"))
         old.close()
 
@@ -641,7 +660,7 @@ def main():
         fpage.wait_for_timeout(350)
         check("빈 상태 · 문구", "아직 기록이 없어요" in fpage.inner_text(".hd"), fpage.inner_text(".hd h1").replace("\n", " / "))
         check("빈 상태 · 기본 이름", "고양이" in fpage.inner_text(".hd h1"), fpage.inner_text(".hd h1").replace("\n", " / "))
-        check("빈 상태 · 잠자는 고양이", fpage.locator(".hero .cat").count() == 1)
+        check("빈 상태 · 캐릭터", fpage.locator(".hero img.cat-img").count() == 1)
         check("빈 상태 · 합계 0", fpage.inner_text("#peeSum") == "0")
         fpage.screenshot(path=str(TMP / "qa-empty.png"))
         fresh.close()
