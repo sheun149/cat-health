@@ -4,6 +4,7 @@
 390×844 모바일 뷰포트, device_scale_factor 2.
 결과: /workspace/downloads/cat-health-v4/
 """
+import calendar
 import datetime
 import http.server
 import json
@@ -21,13 +22,24 @@ os.environ.setdefault(
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = pathlib.Path("/workspace/downloads/cat-health-v4")
+OUT = pathlib.Path("/workspace/downloads/cat-health-v5")
 OUT.mkdir(parents=True, exist_ok=True)
 TODAY = datetime.datetime.now(zoneinfo.ZoneInfo("Asia/Seoul")).date()
 
 
 def d(n):
     return (TODAY + datetime.timedelta(days=n)).isoformat()
+
+
+def months_ago(date, n):
+    y = date.year + (date.month - 1 - n) // 12
+    m = (date.month - 1 - n) % 12 + 1
+    day = min(date.day, calendar.monthrange(y, m)[1])
+    return datetime.date(y, m, day)
+
+
+# 3살 6개월이 되는 생년월일 (오늘 기준)
+BIRTH = months_ago(TODAY, 42).isoformat()
 
 
 SEED = {
@@ -68,7 +80,7 @@ SEED = {
     d(-28): {"pee": {"s": 1, "m": 1, "l": 0}, "poop": "normal", "poopTex": "normal", "eat": "well",
              "flags": {}, "note": "", "weight": "4.8"},
 }
-PROFILE = {"name": "감자맛동산", "age": "3", "weight": "4.6"}
+PROFILE = {"name": "감자맛동산", "age": "3", "weight": "4.6", "birth": BIRTH}
 
 
 class Server(socketserver.ThreadingTCPServer):
@@ -135,6 +147,8 @@ def main():
         page.wait_for_timeout(500)
         page.evaluate("window.scrollTo(0,0)")
         clean_shot("03-trend.png")
+        page.locator(".weight-top").screenshot(path=str(OUT / "03b-weight-top.png"))
+        page.locator("#view .card").last.screenshot(path=str(OUT / "03c-weight-card.png"))
         page.reload(wait_until="networkidle")
         page.wait_for_timeout(500)
 
@@ -142,6 +156,7 @@ def main():
         page.wait_for_timeout(500)
         page.evaluate("window.scrollTo(0,0)")
         clean_shot("04-settings.png")
+        page.locator("#view .card").first.screenshot(path=str(OUT / "04b-profile.png"))
 
         browser.close()
     srv.shutdown()

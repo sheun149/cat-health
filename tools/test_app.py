@@ -22,6 +22,7 @@ import http.server
 import json
 import os
 import pathlib
+import re
 import socketserver
 import threading
 import time
@@ -54,6 +55,27 @@ def md(k):
     return "%02d.%s" % (int(p[1]), p[2])
 
 
+def shift_months(date, n):
+    y = date.year + (date.month - 1 + n) // 12
+    m = (date.month - 1 + n) % 12 + 1
+    day = min(date.day, calendar.monthrange(y, m)[1])
+    return datetime.date(y, m, day)
+
+
+def age_label(bd):
+    """앱과 같은 방식의 만 나이 표기: 3살 6개월 / 2살"""
+    months = (TODAY.year - bd.year) * 12 + (TODAY.month - bd.month)
+    if TODAY.day < bd.day:
+        months -= 1
+    y, m = divmod(max(months, 0), 12)
+    return "%d살 %d개월" % (y, m) if m else "%d살" % y
+
+
+BIRTH = shift_months(TODAY, -42)    # 오늘 기준 3살 6개월
+BIRTH2 = shift_months(TODAY, -24)   # 2살
+BIRTH3 = shift_months(TODAY, -14)   # 1살 2개월
+
+
 SEED = {
     d(0): {"pee": {"s": 1, "m": 1, "l": 1}, "poop": "normal", "poopTex": "normal", "eat": "well", "water": "normal", "flags": {}, "note": "", "weight": "4.6"},
     d(-1): {"pee": {"s": 2, "m": 1, "l": 1}, "poop": "lots", "poopTex": "normal", "eat": "some", "water": "lots", "flags": {}, "note": "물 많이 마심", "weight": ""},
@@ -65,7 +87,7 @@ SEED = {
     d(-12): {"pee": {"s": 1, "m": 1, "l": 1}, "poop": "normal", "poopTex": "normal", "eat": "well", "water": "normal", "flags": {}, "note": "", "weight": "4.75"},
     d(-20): {"pee": {"s": 1, "m": 1, "l": 1}, "poop": "normal", "poopTex": "normal", "eat": "well", "water": "normal", "flags": {}, "note": "", "weight": "4.7"},
 }
-PROFILE = {"name": "보리", "age": "3", "weight": "4.6"}
+PROFILE = {"name": "보리", "age": "3", "weight": "4.6", "birth": BIRTH.isoformat()}
 
 # 2일 연속 식사 거의 없음 + 3일 연속 묽은 변
 ALERT_SEED = {
@@ -341,6 +363,45 @@ def main():
         page.wait_for_timeout(400)
         page.screenshot(path=str(PREVIEW / "final-02-trend.png"))
 
+        # ── 4b. 체중 그래프 숫자 · 이전 체중 기록 ──────────────
+        wcount = len([k for k in SEED if SEED[k].get("weight")])
+        spark = page.locator("svg[aria-label='체중 변화 그래프']")
+        wlabels = [t.strip() for t in spark.locator("text").all_text_contents()]
+        check("체중 그래프 · 점 %d개" % wcount, spark.locator("circle").count() == wcount,
+              spark.locator("circle").count())
+        check("체중 그래프 · 점마다 숫자 %d개" % wcount, len(wlabels) == wcount, wlabels)
+        check("체중 그래프 · 숫자 형식", all(re.fullmatch(r"\d+\.\d(kg)?", t) for t in wlabels), wlabels)
+        check("체중 그래프 · 마지막은 kg 붙임", wlabels[-1] == "%.1fkg" % float(SEED[d(0)]["weight"]), wlabels[-1])
+        boxes = [spark.locator("text").nth(i).bounding_box() for i in range(len(wlabels))]
+        overlap = []
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                a, b2 = boxes[i], boxes[j]
+                if a and b2 and a["x"] < b2["x"] + b2["width"] and b2["x"] < a["x"] + a["width"] \
+                        and a["y"] < b2["y"] + b2["height"] and b2["y"] < a["y"] + a["height"]:
+                    overlap.append((wlabels[i], wlabels[j]))
+        check("체중 그래프 · 숫자끼리 안 겹침", not overlap, overlap)
+        check("체중 그래프 · 카드 안에 들어감", page.evaluate(
+            "() => { const s = document.querySelector(\"svg[aria-label='체중 변화 그래프']\");"
+            " const c = s.closest('.card').getBoundingClientRect(); return s.getBoundingClientRect().right <= c.right + 1; }"), True)
+
+        wrecs = page.locator(".wrec")
+        check("체중 기록 목록 · 5개까지", wrecs.count() == 5, wrecs.count())
+        first_rec = wrecs.first.inner_text().replace("\n", " | ")
+        check("체중 기록 목록 · 오늘 행", "오늘" in first_rec and "4.6" in first_rec, first_rec)
+        deltas = [wrecs.nth(i).locator(".dl").inner_text() for i in range(wrecs.count())]
+        check("체중 기록 목록 · 증감 표시", all(re.fullmatch(r"[+−]\d\.\dkg|그대로|첫 기록", d) for d in deltas), deltas)
+        check("체중 기록 목록 · 직전 기록 대비", deltas[0] == "그대로" and deltas[1] == "−0.2kg", deltas)
+        check("체중 기록 목록 · 더 보기 버튼", "1개 더 보기" in page.inner_text(".morebtn"), page.inner_text(".morebtn"))
+        page.click("[data-act='weightMore']")
+        page.wait_for_timeout(350)
+        check("체중 기록 목록 · 펼치면 전부", page.locator(".wrec").count() == wcount, page.locator(".wrec").count())
+        check("체중 기록 목록 · 접기 버튼", page.inner_text(".morebtn").strip() == "접기", page.inner_text(".morebtn"))
+        page.click("[data-act='weightMore']")
+        page.wait_for_timeout(350)
+        check("체중 기록 목록 · 다시 접힘", page.locator(".wrec").count() == 5, page.locator(".wrec").count())
+        page.locator("#view .card").last.screenshot(path=str(TMP / "qa-weight-card.png"))
+
         page.click('[data-act="range"][data-v="30"]')
         page.wait_for_timeout(400)
         check("추이 · 30일 전환", page.locator(".rangebar button.on").inner_text() == "최근 30일",
@@ -410,14 +471,47 @@ def main():
         page.click('[data-act="tab"][data-v="settings"]')
         page.wait_for_timeout(400)
         check("설정 · 이름", page.input_value("#catName") == "보리", page.input_value("#catName"))
-        check("설정 · 나이", page.input_value("#catAge") == "3", page.input_value("#catAge"))
+        check("설정 · 생년월일", page.input_value("#catBirth") == BIRTH.isoformat(), page.input_value("#catBirth"))
+        check("설정 · 생년월일 보이는 글자", page.inner_text(".datefield .datetext") == "%d년 %d월 %d일" % (BIRTH.year, BIRTH.month, BIRTH.day),
+              page.inner_text(".datefield .datetext"))
+        check("설정 · 나이 자동 계산", page.inner_text("#catAgeText") == age_label(BIRTH), page.inner_text("#catAgeText"))
+        check("설정 · 나이 달까지", age_label(BIRTH) == "3살 6개월", age_label(BIRTH))
+        check("설정 · 만 나이 보조", "만 3세 6개월" in page.inner_text(".field.span2"), page.inner_text(".field.span2").replace("\n", " | "))
+        check("설정 · 프로필 요약에 나이", "3살 6개월" in page.inner_text(".prof-sub"), page.inner_text(".prof-sub"))
+        check("설정 · 생년월일 칸 누를 수 있음", page.evaluate(
+            "() => { const r = document.querySelector('.datefield').getBoundingClientRect();"
+            " const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && t.id === 'catBirth'; }"), True)
         check("설정 · 몸무게", page.input_value("#catWeight") == "4.58", page.input_value("#catWeight"))
         check("설정 · 공유 꺼짐 상태", "아직 연결하지 않았어요" in page.inner_text(".share-status"), page.inner_text(".share-status"))
 
-        page.fill("#catAge", "4")
-        page.click("#catName")
-        page.wait_for_timeout(300)
-        check("설정 · 나이 저장", page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:profile:v1')).age") == "4")
+        # 생년월일 바꾸면 나이가 따라 계산되고, 예전 age(살)도 같이 맞춰짐
+        page.evaluate("(v) => { const i = document.getElementById('catBirth'); i.value = v; i.dispatchEvent(new Event('change')); }",
+                      BIRTH2.isoformat())
+        page.wait_for_timeout(450)
+        check("생년월일 변경 · 나이 갱신", page.inner_text("#catAgeText") == age_label(BIRTH2), page.inner_text("#catAgeText"))
+        check("생년월일 변경 · 저장", page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:profile:v1')).birth") == BIRTH2.isoformat(),
+              page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:profile:v1')).birth"))
+        check("생년월일 변경 · age 호환 저장", page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:profile:v1')).age") == "2",
+              page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:profile:v1')).age"))
+
+        page.evaluate("(v) => { const i = document.getElementById('catBirth'); i.value = v; i.dispatchEvent(new Event('change')); }",
+                      BIRTH3.isoformat())
+        page.wait_for_timeout(400)
+        check("생년월일 · 1살 2개월", page.inner_text("#catAgeText") == "1살 2개월", page.inner_text("#catAgeText"))
+
+        # 지우면 생년월일 없이 예전처럼 저장된 나이(살)로 표시
+        page.evaluate("() => { const i = document.getElementById('catBirth'); i.value = ''; i.dispatchEvent(new Event('change')); }")
+        page.wait_for_timeout(450)
+        check("생년월일 지움 · 안내", page.inner_text(".datefield .datetext") == "생년월일 선택", page.inner_text(".datefield .datetext"))
+        check("생년월일 지움 · 나이는 유지", page.inner_text("#catAgeText") == "1살", page.inner_text("#catAgeText"))
+        check("생년월일 지움 · birth 비움", page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:profile:v1')).birth") == "",
+              page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:profile:v1')).birth"))
+
+        page.evaluate("(v) => { const i = document.getElementById('catBirth'); i.value = v; i.dispatchEvent(new Event('change')); }",
+                      BIRTH2.isoformat())
+        page.wait_for_timeout(450)
+        check("생년월일 다시 넣기", page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:profile:v1')).birth") == BIRTH2.isoformat(),
+              page.evaluate("() => JSON.parse(localStorage.getItem('cat-health:profile:v1')).birth"))
         page.fill("#catWeight", "4.5")
         page.dispatch_event("#catWeight", "change")
         page.wait_for_timeout(450)
@@ -445,6 +539,7 @@ def main():
         check("백업 · JSON 형식", payload.get("app") == "cat-health" and payload.get("v") == 2)
         check("백업 · 기록 9일", len(payload.get("entries", {})) == 9, len(payload.get("entries", {})))
         check("백업 · 프로필 포함", payload.get("profile", {}).get("name") == "보리")
+        check("백업 · 생년월일 포함", payload.get("profile", {}).get("birth") == BIRTH2.isoformat(), payload.get("profile"))
         check("백업 · 메모 포함", payload["entries"][d(0)]["note"] == "오늘은 물을 평소보다 많이 마심")
 
         imp = {
@@ -505,6 +600,8 @@ def main():
         page.wait_for_timeout(1500)
         check("공유 · 첫 연결 업로드", ROOM in MOCK.rows, list(MOCK.rows.keys()))
         check("공유 · 방 데이터 10일", len(MOCK.entries(ROOM)) == 10, len(MOCK.entries(ROOM)))
+        check("공유 · 프로필 생년월일함께", MOCK.rows[ROOM]["data"]["profile"].get("birth") == BIRTH2.isoformat(),
+              MOCK.rows[ROOM]["data"]["profile"].get("birth"))
         check("공유 · 연결 상태 문구", "연결됨" in page.inner_text(".share-status"), page.inner_text(".share-status"))
         check("공유 · 연결 후 방 코드 표시", ROOM in page.inner_text(".code-box"), page.inner_text(".code-box"))
         check("공유 · 고양이 라이브 점", page.locator(".cat-top .live").count() == 1)
@@ -545,6 +642,7 @@ def main():
         hpage.click('[data-act="tab"][data-v="settings"]')
         hpage.wait_for_timeout(300)
         check("공유 · 남편 폰 상태", "연결됨" in hpage.inner_text(".share-status"), hpage.inner_text(".share-status"))
+        check("공유 · 남편 폰 나이 동기화", hpage.inner_text("#catAgeText") == age_label(BIRTH2), hpage.inner_text("#catAgeText"))
         hpage.screenshot(path=str(TMP / "qa-husband.png"))
         hpage.click('[data-act="tab"][data-v="today"]')
         hpage.wait_for_timeout(300)

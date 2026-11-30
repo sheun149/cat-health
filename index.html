@@ -411,6 +411,27 @@
   }
   .winput:focus{border-color:rgba(49,130,246,.5); background:#fff;}
   .wunit{font-size:12px; font-weight:700; color:var(--sub);}
+  /* 이전 체중 기록 */
+  .wlist{margin-top:14px; padding-top:11px; border-top:1px solid var(--line);}
+  .wlist-hd{display:flex; align-items:center; gap:6px; margin-bottom:1px;}
+  .wlist-hd span{font-size:11px; font-weight:800; color:var(--sub); letter-spacing:.01em;}
+  .wlist-hd em{margin-left:auto; font-style:normal; font-size:10.5px; font-weight:700; color:#A9B2BC;}
+  .wrec{display:flex; align-items:baseline; gap:8px; padding:7px 0;}
+  .wrec + .wrec{border-top:1px solid #F5F7F9;}
+  .wrec .d{min-width:58px; font-size:11.5px; font-weight:700; color:var(--sub);}
+  .wrec.now .d{color:var(--blue-ink); font-weight:800;}
+  .wrec .v{margin-left:auto; font-size:13.5px; font-weight:850; color:var(--ink); letter-spacing:-.02em; font-variant-numeric:tabular-nums;}
+  .wrec .v small{font-size:10px; font-weight:700; color:var(--sub); margin-left:1px; letter-spacing:0;}
+  .wrec .dl{min-width:56px; text-align:right; font-size:11px; font-weight:800; letter-spacing:-.01em; font-variant-numeric:tabular-nums;}
+  .wrec .dl.up{color:var(--amber-ink);}
+  .wrec .dl.down{color:var(--blue-ink);}
+  .wrec .dl.zero{color:#B0B8C1; font-weight:700;}
+  .wrec .dl.first{color:#C3CCD6; font-weight:700; font-size:10.5px;}
+  .morebtn{
+    width:100%; margin-top:7px; height:34px; border-radius:10px;
+    background:var(--fill); color:var(--ink2); font-size:11.5px; font-weight:800; letter-spacing:-.02em;
+  }
+  .morebtn:active{background:var(--fill2);}
   .btn{
     display:inline-flex; align-items:center; justify-content:center; gap:6px;
     height:46px; padding:0 16px; border-radius:14px;
@@ -522,6 +543,26 @@
   }
   .field input::placeholder{color:#C3CCD6; font-weight:700;}
   .field em{font-style:normal; font-size:11px; font-weight:700; color:var(--sub); flex-shrink:0;}
+  .field.span2{grid-column:span 2;}
+  .field .flabel{display:block; font-size:9.5px; font-weight:800; color:var(--sub); letter-spacing:.04em;}
+  .field .ageval{font-size:17px; font-weight:850; letter-spacing:-.03em; line-height:1.25; font-variant-numeric:tabular-nums;}
+  .field .fhint{display:block; margin-top:2px; font-size:9.5px; font-weight:600; color:#A9B2BC; letter-spacing:-.01em; word-break:keep-all;}
+  .field input[type="date"]{
+    font-size:15px; font-weight:800; letter-spacing:-.02em; color:var(--ink);
+    min-height:26px; padding:0; -webkit-appearance:none; appearance:none;
+  }
+  /* 생년월일: 네이티브 날짜 선택기는 그대로 쓰고, 보이는 글자는 한국어 형식으로 */
+  .datefield{position:relative; display:flex; align-items:center; gap:6px; min-height:26px; margin-top:1px;}
+  .datefield input[type="date"]{
+    position:absolute; inset:0; width:100%; height:100%; opacity:0;
+    font-size:16px; cursor:pointer;
+  }
+  .datefield .datetext{
+    font-size:15px; font-weight:800; letter-spacing:-.025em; color:var(--ink);
+    font-variant-numeric:tabular-nums; pointer-events:none; white-space:nowrap;
+  }
+  .datefield .datetext.ph{font-size:13px; font-weight:700; color:#C3CCD6;}
+  .datefield svg{width:16px; height:16px; margin-left:auto; flex:0 0 16px; color:#B0B8C1;}
 
   .share-status{
     display:flex; align-items:center; gap:6px; margin:0 0 10px;
@@ -782,6 +823,49 @@
   function fmtMonth(ym) { var p = ym.split('-').map(Number); return p[0] + '년 ' + p[1] + '월'; }
   function shiftMonth(ym, n) { var p = ym.split('-').map(Number); var d = new Date(p[0], p[1] - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
   function hm(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+  /* ── 생년월일 → 나이 ─────────────────────────────────────── */
+  /* 'YYYY-MM-DD' 만 받습니다. 형식이 틀리거나 없는 날짜·미래면 빈 문자열 */
+  function normBirth(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+    var d = parseKey(s);
+    if (!isFinite(d.getTime()) || keyOf(d) !== s) return '';
+    if (d.getTime() > new Date().getTime()) return '';
+    if (d.getFullYear() < 1980) return '';
+    return s;
+  }
+
+  /* 만 나이를 년·개월로 계산 (오늘 기준) */
+  function ageParts(birth) {
+    var b = normBirth(birth);
+    if (!b) return null;
+    var now = parseKey(todayKey()), bd = parseKey(b);
+    var months = (now.getFullYear() - bd.getFullYear()) * 12 + (now.getMonth() - bd.getMonth());
+    if (now.getDate() < bd.getDate()) months -= 1;
+    if (months < 0) months = 0;
+    var days = Math.max(0, Math.round((now.getTime() - bd.getTime()) / 86400000));
+    return { years: Math.floor(months / 12), months: months % 12, totalMonths: months, days: days };
+  }
+
+  /* 3살 6개월 · 7개월 · 생후 18일 */
+  function ageLabel(birth) {
+    var a = ageParts(birth);
+    if (!a) return '';
+    if (a.totalMonths >= 12) return a.years + '살' + (a.months ? ' ' + a.months + '개월' : '');
+    if (a.totalMonths >= 1) return a.totalMonths + '개월';
+    if (a.days > 0) return '생후 ' + a.days + '일';
+    return '태어난 날';
+  }
+
+  /* 만 3세 6개월 (보조 표기) */
+  function ageFullLabel(birth) {
+    var a = ageParts(birth);
+    if (!a) return '';
+    if (a.totalMonths >= 12) return '만 ' + a.years + '세' + (a.months ? ' ' + a.months + '개월' : '');
+    if (a.totalMonths >= 1) return '만 ' + a.totalMonths + '개월';
+    return a.days > 0 ? '만 ' + a.days + '일' : '태어난 날';
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -800,7 +884,7 @@
   /* ── 상태 & 저장 ─────────────────────────────────────────── */
   var state = {
     entries: {},
-    profile: { name: '고양이', age: '', weight: '' },
+    profile: { name: '고양이', age: '', weight: '', birth: '' },
     sel: todayKey(),
     tab: 'today',
     range: 7,
@@ -825,7 +909,8 @@
         state.profile = {
           name: typeof pObj.name === 'string' && pObj.name ? pObj.name : '고양이',
           age: pObj.age == null ? '' : String(pObj.age),
-          weight: pObj.weight == null ? '' : String(pObj.weight)
+          weight: pObj.weight == null ? '' : String(pObj.weight),
+          birth: normBirth(pObj.birth)
         };
       }
     }
@@ -1203,7 +1288,8 @@
       state.profile = {
         name: (typeof p.name === 'string' && p.name) ? p.name : state.profile.name,
         age: p.age == null ? state.profile.age : String(p.age),
-        weight: p.weight == null ? state.profile.weight : String(p.weight)
+        weight: p.weight == null ? state.profile.weight : String(p.weight),
+        birth: normBirth(p.birth) || state.profile.birth || ''
       };
       try { localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile)); } catch (e) { }
     }
@@ -1529,37 +1615,85 @@
   }
 
   function weightSeries(max) {
-    return weightKeys().slice(0, max || 10).reverse().map(function (k) {
+    return weightKeys().slice(0, max || 12).reverse().map(function (k) {
       return { k: k, w: parseFloat(state.entries[k].weight) };
     }).filter(function (x) { return isFinite(x.w); });
   }
 
+  /* 0.1kg 단위로 반올림 — 그래프·목록·증감이 같은 값을 보이도록 */
+  function w1(v) { var n = parseFloat(v); if (!isFinite(n)) return 0; return Math.round(n * 10 + (n < 0 ? -1e-9 : 1e-9)) / 10; }
+
+  /* 체중 기록 전체 (최신순) */
+  function weightRecs() {
+    return weightKeys().map(function (k) {
+      return { k: k, w: parseFloat(state.entries[k].weight) };
+    }).filter(function (x) { return isFinite(x.w); });
+  }
+
+  /* 꺾은선 + 점마다 몸무게 숫자. 숫자는 위·아래로 번갈아 놓아 겹치지 않게 합니다. */
   function sparkline(series) {
-    var W = 320, H = 86, padX = 10, top = 14, bottom = 16;
+    var W = 320, H = 116, padX = 14, top = 20, bottom = 18;
     var vals = series.map(function (s) { return s.w; });
     var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
     if (max - min < 0.2) { var mid = (max + min) / 2; min = mid - 0.1; max = mid + 0.1; }
-    var range = max - min;
+    var range = max - min, plotTop = top, plotBottom = H - bottom;
     var pts = series.map(function (s, i) {
       var x = padX + i * (W - padX * 2) / Math.max(1, series.length - 1);
-      var y = H - bottom - ((s.w - min) / range) * (H - bottom - top);
+      var y = plotBottom - ((s.w - min) / range) * (plotBottom - plotTop);
       return [x, y];
     });
     var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
-    var area = line + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + (H - bottom) + ' L' + pts[0][0].toFixed(1) + ' ' + (H - bottom) + ' Z';
-    var last = pts[pts.length - 1];
+    var area = line + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + plotBottom + ' L' + pts[0][0].toFixed(1) + ' ' + plotBottom + ' Z';
+    var labels = pts.map(function (p, i) {
+      var last = i === pts.length - 1;
+      var cy = (i % 2 === 0) ? p[1] - 9 : p[1] + 13;
+      if (cy - 6 < 2) cy = p[1] + 13;
+      if (cy > H - 4) cy = p[1] - 9;
+      if (cy - 6 < 2) cy = 8;
+      return '<text x="' + p[0].toFixed(1) + '" y="' + cy.toFixed(1) + '" text-anchor="middle" font-size="' + (last ? '10' : '9') +
+        '" font-weight="' + (last ? '850' : '750') + '" fill="' + (last ? '#1B64DA' : '#8B95A1') +
+        '" paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">' +
+        (last ? w1(series[i].w).toFixed(1) + 'kg' : w1(series[i].w).toFixed(1)) + '</text>';
+    }).join('');
     return '<div class="chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="체중 변화 그래프">' +
       '<defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="#3182F6" stop-opacity=".2"/><stop offset="100%" stop-color="#3182F6" stop-opacity="0"/></linearGradient></defs>' +
+      '<stop offset="0%" stop-color="#3182F6" stop-opacity=".18"/><stop offset="100%" stop-color="#3182F6" stop-opacity="0"/></linearGradient></defs>' +
       '<path d="' + area + '" fill="url(#wg)"/>' +
       '<path d="' + line + '" fill="none" stroke="#3182F6" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>' +
       pts.map(function (p, i) {
         return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === pts.length - 1 ? 4 : 2.6) + '" fill="#fff" stroke="#3182F6" stroke-width="2"/>';
-      }).join('') +
-      '<text x="' + last[0].toFixed(1) + '" y="' + (last[1] - 9).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#1B64DA">' + series[series.length - 1].w.toFixed(1) + 'kg</text>' +
-      '<text x="' + padX + '" y="' + (H - 3) + '" font-size="8.6" font-weight="700" fill="#A9B2BC">' + fmtShort(series[0].k) + '</text>' +
-      '<text x="' + (W - padX) + '" y="' + (H - 3) + '" text-anchor="end" font-size="8.6" font-weight="700" fill="#A9B2BC">' + fmtShort(series[series.length - 1].k) + '</text>' +
+      }).join('') + labels +
       '</svg></div>';
+  }
+
+  /* 이전 체중 기록 리스트 (최신순 · 직전 기록 대비 증감) */
+  var weightShowAll = false;
+  var WEIGHT_LIST_MAX = 5;
+
+  function weightListHTML(recs) {
+    if (!recs.length) return '';
+    var open = weightShowAll || recs.length <= WEIGHT_LIST_MAX;
+    var rows = open ? recs : recs.slice(0, WEIGHT_LIST_MAX);
+    var tk = todayKey();
+    var html = rows.map(function (r, i) {
+      var prev = recs[i + 1];
+      var w = w1(r.w);
+      var diff = prev ? w1(w - w1(prev.w)) : null;
+      var dTxt = '첫 기록', dCls = 'first';
+      if (diff != null) {
+        if (Math.abs(diff) < 0.05) { dTxt = '그대로'; dCls = 'zero'; }
+        else { dTxt = (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(1); dCls = diff > 0 ? 'up' : 'down'; }
+      }
+      return '<div class="wrec' + (i === 0 ? ' now' : '') + '">' +
+        '<span class="d">' + (r.k === tk ? '오늘' : fmtList(r.k)) + '</span>' +
+        '<b class="v">' + w.toFixed(1) + '<small>kg</small></b>' +
+        '<span class="dl ' + dCls + '">' + dTxt + (dCls === 'up' || dCls === 'down' ? 'kg' : '') + '</span></div>';
+    }).join('');
+    return '<div class="wlist"><div class="wlist-hd"><span>이전 체중 기록</span><em>' + recs.length + '번</em></div>' + html +
+      (recs.length > WEIGHT_LIST_MAX
+        ? '<button type="button" class="morebtn" data-act="weightMore" aria-expanded="' + open + '">' +
+          (open ? '접기' : '이전 기록 ' + (recs.length - WEIGHT_LIST_MAX) + '개 더 보기') + '</button>'
+        : '') + '</div>';
   }
 
   function chartCardHTML() {
@@ -1693,23 +1827,25 @@
   }
 
   function weightHTML() {
+    var recs = weightRecs();
     var series = weightSeries(12);
-    var latest = series.length ? series[series.length - 1] : null;
-    var delta = series.length > 1 ? series[series.length - 1].w - series[0].w : null;
+    var latest = recs.length ? recs[0] : null;
+    var delta = series.length > 1 ? w1(w1(series[series.length - 1].w) - w1(series[0].w)) : null;
     var todayW = String(entry(todayKey()).weight || '').trim();
-    var inputVal = todayW || (latest ? latest.w.toFixed(1) : '');
-    var pill = latest ? '<span class="pill">최근 <b>' + latest.w.toFixed(1) + '</b>kg</span>' : '<span class="pill mute">기록 없음</span>';
+    var inputVal = todayW || (latest ? w1(latest.w).toFixed(1) : '');
+    var pill = latest ? '<span class="pill">최근 <b>' + w1(latest.w).toFixed(1) + '</b>kg</span>' : '<span class="pill mute">기록 없음</span>';
     return '<section class="card"><div class="card-hd"><div><div class="card-title"><span class="dot mint"></span>체중</div>' +
       '<div class="card-sub">기록할수록 변화가 보여요</div></div>' + pill + '</div>' +
       (latest
-        ? '<div class="weight-top"><span class="weight-now">' + latest.w.toFixed(1) + '<small>kg</small></span>' +
+        ? '<div class="weight-top"><span class="weight-now">' + w1(latest.w).toFixed(1) + '<small>kg</small></span>' +
           (delta != null && Math.abs(delta) >= 0.05 ? '<span class="weight-delta ' + (delta > 0 ? 'up' : 'down') + '">' + (delta > 0 ? '+' : '−') + Math.abs(delta).toFixed(1) + 'kg</span>' : '') +
           '<span class="subtle" style="margin-left:auto;margin-bottom:3px">최근 ' + fmtShort(latest.k) + '</span></div>' +
           (series.length >= 2 ? sparkline(series) : '<p class="subtle" style="margin-top:6px">두 번 이상 기록하면 그래프가 그려져요.</p>')
         : '<p class="subtle" style="margin-bottom:6px">아직 체중 기록이 없어요. 오늘 몸무게를 남겨보세요.</p>') +
       '<div class="wrow"><input class="winput" id="weightInput" type="number" inputmode="decimal" step="0.1" min="0" max="20" placeholder="오늘 체중" value="' + esc(inputVal) + '" aria-label="오늘 체중">' +
       '<span class="wunit">kg</span><button type="button" class="btn tint sm" data-act="saveWeight" style="height:44px;padding:0 14px">저장</button></div>' +
-      '<p class="subtle" style="margin-top:7px">저장하면 오늘 기록과 프로필 몸무게에 함께 반영돼요.</p></section>';
+      '<p class="subtle" style="margin-top:7px">저장하면 오늘 기록과 프로필 몸무게에 함께 반영돼요.</p>' +
+      weightListHTML(recs) + '</section>';
   }
 
   function trendHTML() {
@@ -1920,13 +2056,23 @@
     var latestW = wkeys.length ? String(state.entries[wkeys[0]].weight) : '';
     var shownW = p.weight || latestW;
     var recs = recordedKeys();
+    var birth = normBirth(p.birth);
+    var manualAge = String(p.age || '').trim();
+    var ageTxt = birth ? ageLabel(birth) : (manualAge ? manualAge + '살' : '—');
+    var ageNote = birth ? '자동으로 센 나이' : (manualAge ? '직접 넣은 나이' : '생년월일을 넣어 주세요');
     return '<section class="card">' +
         '<div class="prof-top"><span class="avatar lg" aria-hidden="true"><img src="' + CHAR_HEAD + '" alt=""></span>' +
           '<div class="prof-txt"><input class="nameinput" id="catName" value="' + esc(p.name || '고양이') + '" maxlength="14" placeholder="이름" aria-label="고양이 이름">' +
-          '<p class="prof-sub">' + (p.age ? esc(p.age) + '살 · ' : '나이 미입력 · ') + (shownW ? esc(shownW) + 'kg' : '몸무게 미입력') + ' · ' + (recs.length ? recs.length + '일 기록' : '첫 기록 전') + '</p></div></div>' +
+          '<p class="prof-sub">' + (ageTxt === '—' ? '나이 미입력' : esc(ageTxt)) + ' · ' + (shownW ? esc(shownW) + 'kg' : '몸무게 미입력') + ' · ' + (recs.length ? recs.length + '일 기록' : '첫 기록 전') + '</p></div></div>' +
         '<div class="fgrid">' +
-          '<div class="field"><label for="catAge">나이</label><div class="frow"><input id="catAge" type="number" inputmode="numeric" min="0" max="40" step="1" value="' + esc(p.age) + '" placeholder="0"><em>살</em></div></div>' +
+          '<div class="field span2"><label for="catBirth">생년월일</label><div class="datefield">' +
+            '<input id="catBirth" type="date" min="1980-01-01" max="' + todayKey() + '" value="' + esc(birth) + '" aria-label="생년월일">' +
+            '<span class="datetext' + (birth ? '' : ' ph') + '">' + (birth ? fmtFull(birth) : '생년월일 선택') + '</span>' +
+            I.calendar + '</div>' +
+            '<span class="fhint">' + (birth ? esc(ageFullLabel(birth)) + ' · 오늘 기준' : '넣으면 나이를 자동으로 계산해요') + '</span></div>' +
           '<div class="field"><label for="catWeight">몸무게</label><div class="frow"><input id="catWeight" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="' + esc(shownW) + '" placeholder="0.0"><em>kg</em></div></div>' +
+          '<div class="field"><span class="flabel">나이</span><div class="frow"><b class="ageval" id="catAgeText">' + esc(ageTxt) + '</b></div>' +
+            '<span class="fhint" id="catAgeHint">' + esc(ageNote) + '</span></div>' +
         '</div>' +
         '<p class="subtle" style="margin-top:9px">몸무게를 바꾸면 오늘 기록에도 함께 저장돼요.</p>' +
       '</section>' +
@@ -2009,10 +2155,20 @@
         render({});
       });
     }
-    var ageIn = document.getElementById('catAge');
-    if (ageIn) {
-      ageIn.addEventListener('input', function () { state.profile.age = this.value.replace(/[^0-9]/g, '').slice(0, 2); saveProfile(); });
-      ageIn.addEventListener('change', function () { render({}); });
+    var birthIn = document.getElementById('catBirth');
+    if (birthIn) {
+      birthIn.addEventListener('click', function () { try { if (this.showPicker) this.showPicker(); } catch (e) { } });
+      birthIn.addEventListener('change', function () {
+        var v = normBirth(this.value);
+        var a = v ? ageParts(v) : null;
+        state.profile.birth = v;
+        /* 예전 앱·다른 기기와 같이 쓸 때를 위해 age(살)도 같이 맞춰 둡니다 */
+        if (v && a) state.profile.age = String(a.years);
+        saveProfile();
+        render({});
+        if (v) toast('나이를 ' + ageLabel(v) + '로 계산했어요');
+        else if (String(this.value || '').trim()) toast('생년월일을 확인해 주세요');
+      });
     }
     var wIn = document.getElementById('catWeight');
     if (wIn) {
@@ -2124,7 +2280,8 @@
           state.profile = Object.assign({}, state.profile, {
             name: typeof obj.profile.name === 'string' && obj.profile.name ? obj.profile.name : state.profile.name,
             age: obj.profile.age == null ? state.profile.age : String(obj.profile.age),
-            weight: obj.profile.weight == null ? state.profile.weight : String(obj.profile.weight)
+            weight: obj.profile.weight == null ? state.profile.weight : String(obj.profile.weight),
+            birth: obj.profile.birth == null ? state.profile.birth : (normBirth(obj.profile.birth) || state.profile.birth || '')
           });
           try { localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile)); } catch (e) { }
         }
@@ -2179,6 +2336,10 @@
       case 'copySql': copyText(SETUP_SQL, 'SQL을 복사했어요'); break;
       case 'copyRoom': copyText(share.room, '방 코드를 복사했어요'); break;
       case 'saveWeight': saveWeight(); break;
+      case 'weightMore':
+        weightShowAll = !weightShowAll;
+        render({});
+        break;
       case 'export': exportData(); break;
       case 'importPick':
         var fi = document.getElementById('importFile');
