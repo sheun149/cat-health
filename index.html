@@ -1401,7 +1401,8 @@
     document.getElementById('tabbar').innerHTML = tabs.map(function (t) {
       var on = state.tab === t[0];
       return '<button type="button" class="tab' + (on ? ' on' : '') + '" data-act="tab" data-v="' + t[0] + '"' +
-        (on ? ' aria-current="page"' : '') + '><span class="ico">' + I[t[2]] + '</span>' + t[1] + '</button>';
+        ' aria-label="' + t[1] + '"' + (on ? ' aria-current="page"' : '') +
+        '><span class="ico">' + I[t[2]] + '</span>' + t[1] + '</button>';
     }).join('');
   }
 
