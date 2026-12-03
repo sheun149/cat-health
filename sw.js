@@ -3,7 +3,7 @@
    - 아이콘·매니페스트는 캐시 우선 → 두 번째부터 빠르게
    - 캐시 이름의 버전을 올리면 예전 캐시는 자동 삭제
    - Supabase 등 외부 요청은 손대지 않고 그대로 통과 */
-var VERSION = 'cat-health-2026-12-04-v1';
+var VERSION = 'cat-health-2026-12-04-v2';   /* v2: 방울이 얼굴 스티커 재제작 배포 */
 var CORE = [
   './',
   './index.html',

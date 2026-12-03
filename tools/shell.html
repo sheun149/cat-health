@@ -11,9 +11,10 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="고양이수첩" />
-<link rel="apple-touch-icon" sizes="180x180" href="__ICON180_DATA__" />
-<link rel="icon" type="image/png" sizes="512x512" href="__ICON_DATA__" />
-<link rel="manifest" href="__MANIFEST_DATA__" />
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+<link rel="manifest" href="./manifest.webmanifest" />
 <style>
   /* ── 디자인 토큰 (토스 미니멀 + 살짝 귀여운 포인트) ───────────── */
   :root{
@@ -878,6 +879,14 @@
 <div class="sheet-bg" id="sheetBg" aria-hidden="true"><div class="sheet" id="sheet"></div></div>
 <script>
 /*__APP_JS__*/
+</script>
+<script>
+/* 서비스 워커 등록 — 안드로이드 크롬 '앱 설치'에 필요 */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
