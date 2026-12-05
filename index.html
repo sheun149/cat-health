@@ -655,12 +655,9 @@
   .grp{display:flex; align-items:baseline; justify-content:space-between; gap:6px; padding:10px 1px 4px;}
   .grp b{font-size:10.5px; font-weight:850; color:#6B7684; letter-spacing:-.02em;}
   .grp span{font-size:9.5px; font-weight:700; color:#B0B8C1; font-variant-numeric:tabular-nums;}
-  .erow{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px;
-    border-top:1px solid #F4F6F8; padding:7px 0;}
+  .erow{display:block; border-top:1px solid #F4F6F8; padding:9px 0 10px;}
   .grp + .erow{border-top:0;}
   .erow + .erow{border-top:1px solid #F4F6F8;}
-  .ertap{display:block; width:100%; min-width:0; text-align:left; padding:0;}
-  .emain{min-width:0;}
   .ertop{display:flex; align-items:center; gap:4px; min-width:0;}
   .edate{flex:0 0 auto; font-size:12px; font-weight:850; letter-spacing:-.03em; color:var(--ink); font-variant-numeric:tabular-nums;}
   .edate em{font-style:normal; font-size:9.5px; font-weight:750; color:#A9B2BC; margin-left:1px; letter-spacing:0;}
@@ -673,22 +670,16 @@
   .rtag.blue{background:var(--blue-weak); color:var(--blue-ink);}
   .rtag.mute{background:var(--fill); color:#98A2AE;}
   .eago{margin-left:auto; padding-left:4px; flex:0 0 auto; font-size:9px; font-weight:700; color:#B0B8C1; white-space:nowrap;}
-  .ememo{display:block; margin-top:2px; font-size:11px; font-weight:600; color:#6B7684;
-    letter-spacing:-.025em; line-height:1.45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .erow.open .ememo{white-space:normal; overflow:visible; color:var(--ink2); border-top:1px solid #F4F6F8; margin-top:4px; padding-top:4px;}
-  .edetail{display:none; margin-top:6px;}
-  .erow.open .edetail{display:block;}
-  .edaily{display:block; font-size:9.5px; font-weight:650; color:#A9B2BC; letter-spacing:-.02em;}
-  .elink{margin-top:7px; display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:800; color:var(--blue-ink); letter-spacing:-.02em;}
-  .elink svg{width:11px; height:11px;}
-  .ephstrip{display:flex; gap:5px; margin-top:7px; flex-wrap:wrap;}
-  .ephstrip .ph{width:40px; height:40px; border-radius:10px; overflow:hidden; background:var(--fill); padding:0; border:1px solid #EEF1F5;}
-  .ephstrip .ph img{width:100%; height:100%; object-fit:cover; display:block;}
-  .thumbs{display:flex; gap:4px; flex:0 0 auto;}
-  .th{position:relative; width:34px; height:34px; flex:0 0 34px; border-radius:9px; overflow:hidden; background:var(--fill); padding:0;}
+  /* 글은 자르지 않고 그대로 다 보여 줘요 (말줄임·접기 없음) — 길면 그 날 행이 그만큼 길어져요 */
+  .ememo{display:block; margin-top:3px; font-size:12px; font-weight:600; color:#4E5968;
+    letter-spacing:-.028em; line-height:1.5; word-break:keep-all; overflow-wrap:anywhere;}
+  .ememo.none{color:#AEB7C1;}
+  .edaily{display:block; margin-top:4px; font-size:9.5px; font-weight:650; color:#AEB7C1; letter-spacing:-.02em; line-height:1.5;}
+  /* 사진은 접지 않고 하루 3장까지 글 아래에 바로 보여 줘요 (+n 배지 없음) */
+  .thumbs{display:flex; gap:5px; margin-top:7px;}
+  .th{position:relative; width:40px; height:40px; flex:0 0 40px; border-radius:11px; overflow:hidden; background:var(--fill); padding:0;
+    box-shadow:inset 0 0 0 1px rgba(25,31,40,.07);}
   .th img{width:100%; height:100%; object-fit:cover; display:block;}
-  .th .more{position:absolute; inset:0; display:grid; place-items:center; background:rgba(25,31,40,.52);
-    color:#fff; font-size:9.5px; font-weight:800; letter-spacing:-.02em;}
   .th:active{transform:scale(.94);}
   .hempty{padding:30px 10px 26px; text-align:center;}
   .hempty b{display:block; font-size:12.5px; font-weight:800; color:var(--ink2); letter-spacing:-.03em;}
@@ -2639,7 +2630,7 @@
   }
 
   /* ── 특이사항 · 사진 모아보기 ─────────────────────────────── */
-  var moa = { shown: false, period: 30, q: '', chip: 'all', rows: {} };
+  var moa = { shown: false, period: 30, q: '', chip: 'all' };
   var plb = { items: [], idx: 0, ctx: '' };
   var MOA_SYMS = [
     { k: 'vomit', l: '구토', c: '#F04452' },
@@ -2767,7 +2758,7 @@
   }
 
   function moaRowHTML(r) {
-    var k = r.k, e = r.e, open = !!moa.rows[k];
+    var k = r.k, e = r.e;
     var dow = parseKey(k).getDay();
     var wcls = dow === 0 ? 'sun' : (dow === 6 ? 'sat' : '');
     var ago = daysBetween(k, todayKey());
@@ -2777,33 +2768,24 @@
       ? tags.slice(0, 2).map(function (x) { return '<span class="rtag ' + x.c + '">' + esc(x.t) + '</span>'; }).join('') +
         (tags.length > 2 ? '<span class="rtag mute">+' + (tags.length - 2) + '</span>' : '')
       : (photoOnly(e) ? '<span class="rtag mute">사진만</span>' : '<span class="rtag mute">메모</span>');
-    var memo = String(e.note || '').trim() || (photoOf(e).length ? '사진만 남긴 날' : '특이사항 없음');
+    var hasNote = !!String(e.note || '').trim();
+    var memo = hasNote ? String(e.note).trim() : (photoOf(e).length ? '사진만 남긴 날' : '특이사항 없음');
     var photos = photoOf(e);
+    /* 사진은 접지 않고 하루 3장까지 글 아래에 바로 보여 줘요 (+n 배지 없음) */
     var thumbs = '';
     if (photos.length) {
-      thumbs = '<div class="thumbs">' + photos.slice(0, 2).map(function (p, i) {
-        var more = (i === 1 && photos.length > 2) ? '<span class="more">+' + (photos.length - 2) + '</span>' : '';
-        return '<button type="button" class="th" data-act="moaPhoto" data-v="' + k + '" data-i="' + i + '" aria-label="' + fmtShort(k) + ' 사진 크게 보기">' +
-          '<img src="' + p.src + '" alt="">' + more + '</button>';
+      thumbs = '<div class="thumbs">' + photos.slice(0, 3).map(function (p, i) {
+        return '<button type="button" class="th" data-act="moaPhoto" data-v="' + k + '" data-i="' + i + '" aria-label="' + fmtShort(k) + ' 사진 ' + (i + 1) + ' 크게 보기">' +
+          '<img src="' + p.src + '" alt=""></button>';
       }).join('') + '</div>';
     }
-    var strip = '';
-    if (open && photos.length > 2) {
-      strip = '<span class="ephstrip">' + photos.map(function (p, i) {
-        return '<button type="button" class="ph" data-act="moaPhoto" data-v="' + k + '" data-i="' + i + '" aria-label="사진 ' + (i + 1) + ' 크게 보기">' +
-          '<img src="' + p.src + '" alt=""></button>';
-      }).join('') + '</span>';
-    }
-    return '<div class="erow' + (open ? ' open' : '') + '">' +
-      '<div class="emain">' +
-        '<button type="button" class="ertap" data-act="moaRow" data-v="' + k + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-          '<span class="ertop"><span class="edate">' + fmtShort(k) + ' <em class="' + wcls + '">' + WD[dow] + '</em></span>' +
-            tagHTML + '<span class="eago">' + agoT + '</span></span>' +
-          '<span class="ememo">' + esc(memo) + '</span>' +
-        '</button>' +
-        '<div class="edetail"><span class="edaily">' + esc(dailyText(k, e)) + '</span>' + strip +
-          '<button type="button" class="elink" data-act="moaGo" data-v="' + k + '">그 날 기록 열기' + I.chevR + '</button></div>' +
-      '</div>' + thumbs + '</div>';
+    var daily = dailyText(k, e);
+    return '<div class="erow" data-k="' + k + '">' +
+      '<div class="ertop"><span class="edate">' + fmtShort(k) + ' <em class="' + wcls + '">' + WD[dow] + '</em></span>' +
+        tagHTML + '<span class="eago">' + agoT + '</span></div>' +
+      '<span class="ememo' + (hasNote ? '' : ' none') + '">' + esc(memo) + '</span>' +
+      (daily ? '<span class="edaily">' + esc(daily) + '</span>' : '') +
+      thumbs + '</div>';
   }
 
   function renderMoaList() {
@@ -2854,7 +2836,6 @@
   }
 
   function openMoa() {
-    moa.rows = {};
     moa.shown = true;
     renderMoa();
     var el = document.getElementById('moa');
@@ -3690,26 +3671,19 @@
       case 'moaClose': closeMoa(); break;
       case 'moaPeriod':
         moa.period = parseInt(v, 10) || 0;
-        moa.rows = {};
         renderMoa();
         break;
       case 'moaChip':
         moa.chip = v || 'all';
-        moa.rows = {};
         renderMoa();
         break;
       case 'moaClear': {
         moa.q = '';
-        moa.rows = {};
         var mq = document.getElementById('moaQ');
         if (mq) { mq.value = ''; mq.focus(); }
         renderMoa();
         break;
       }
-      case 'moaRow':
-        if (moa.rows[v]) delete moa.rows[v]; else moa.rows[v] = 1;
-        renderMoaList();
-        break;
       case 'moaGo':
         closeMoa();
         if (v && v <= todayKey()) {
@@ -3773,7 +3747,6 @@
   if (moaQEl) {
     moaQEl.addEventListener('input', function () {
       moa.q = this.value.trim();
-      moa.rows = {};
       renderMoa();
     });
   }
