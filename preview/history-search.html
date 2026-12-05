@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>고양이수첩 · 특이사항·사진 모아보기 시안 v3</title>
+<title>고양이수첩 · 특이사항·사진 모아보기 시안 v4</title>
 <meta name="description" content="달력은 그대로, 사진 있는 날 카메라 표시와 특이사항·사진 모아보기(빈도 요약 + 최신순 리스트) 시안" />
 <meta name="theme-color" content="#F2F4F6" />
 <meta name="color-scheme" content="light" />
@@ -988,12 +988,10 @@
   .grp{display:flex; align-items:baseline; justify-content:space-between; gap:6px; padding:10px 1px 4px;}
   .grp b{font-size:10.5px; font-weight:850; color:#6B7684; letter-spacing:-.02em;}
   .grp span{font-size:9.5px; font-weight:700; color:#B0B8C1; font-variant-numeric:tabular-nums;}
-  .erow{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px;
-    border-top:1px solid #F4F6F8; padding:7px 0;}
+  .erow{display:block; border-top:1px solid #F4F6F8; padding:9px 0 10px;}
   .grp + .erow, .grp + .erow + .erow{border-top:0;}
   .erow + .erow{border-top:1px solid #F4F6F8;}
-  .ertap{display:block; width:100%; min-width:0; text-align:left; padding:0;}
-  .ertop{display:flex; align-items:center; gap:4px; min-width:0; overflow:hidden;}
+  .ertop{display:flex; align-items:center; gap:4px; min-width:0;}
   .edate{flex:0 0 auto; font-size:12px; font-weight:850; letter-spacing:-.03em; color:var(--ink); font-variant-numeric:tabular-nums;}
   .edate em{font-style:normal; font-size:9.5px; font-weight:750; color:#A9B2BC; margin-left:1px; letter-spacing:0;}
   .edate em.sat{color:#6E97CE;}
@@ -1005,19 +1003,15 @@
   .rtag.blue{background:var(--blue-weak); color:var(--blue-ink);}
   .rtag.mute{background:var(--fill); color:#98A2AE;}
   .eago{margin-left:auto; padding-left:4px; flex:0 0 auto; font-size:9px; font-weight:700; color:#B0B8C1; white-space:nowrap;}
-  .ememo{display:block; margin-top:2px; font-size:11px; font-weight:600; color:#6B7684;
-    letter-spacing:-.025em; line-height:1.45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .erow.open .ememo{white-space:normal; overflow:visible; color:var(--ink2);}
-  .edetail{display:none; margin-top:5px;}
-  .erow.open .edetail{display:block;}
-  .edaily{display:block; font-size:9.5px; font-weight:650; color:#A9B2BC; letter-spacing:-.02em; line-height:1.5;}
-  /* 사진은 접지 않고 한 줄에서 최대 3장까지 바로 보여 줘요 (+n 배지 없음) */
-  .thumbs{display:flex; gap:3px; flex:0 0 auto;}
-  .th{position:relative; width:33px; height:33px; flex:0 0 33px; border-radius:9px; overflow:hidden; background:var(--fill); padding:0;
+  /* 글은 자르지 않고 그대로 다 보여 줘요 (말줄임·접기 없음) — 길면 그 날 행이 그만큼 길어져요 */
+  .ememo{display:block; margin-top:3px; font-size:12px; font-weight:600; color:#4E5968;
+    letter-spacing:-.028em; line-height:1.5; word-break:keep-all; overflow-wrap:anywhere;}
+  .ememo.none{color:#AEB7C1;}
+  .edaily{display:block; margin-top:4px; font-size:9.5px; font-weight:650; color:#AEB7C1; letter-spacing:-.02em; line-height:1.5;}
+  /* 사진은 접지 않고 최대 3장까지 글 아래에 바로 보여 줘요 (+n 배지 없음) */
+  .thumbs{display:flex; gap:5px; margin-top:7px;}
+  .th{position:relative; width:40px; height:40px; flex:0 0 40px; border-radius:11px; overflow:hidden; background:var(--fill); padding:0;
     box-shadow:inset 0 0 0 1px rgba(25,31,40,.07);}
-  .thumbs.p3{gap:2px;}
-  .erow.open{align-items:start;}
-  .erow.open .thumbs{margin-top:1px;}
   .th img{width:100%; height:100%; object-fit:cover; display:block;}
   .th:active{transform:scale(.94);}
   .hempty{padding:30px 10px 26px; text-align:center;}
@@ -1282,7 +1276,7 @@
   ENTRIES.forEach(function (e) { BY[e.k] = e; });
 
   var cal = { month: '2026-12' };
-  var st = { period: 30, chip: 'all', q: '', open: {} };
+  var st = { period: 30, chip: 'all', q: '' };
   var lbItems = [], lbIdx = 0;
 
   /* ── 도우미 ───────────────────────────────────────────────── */
@@ -1520,7 +1514,6 @@
 
   /* ── 모아보기: 최신순 컴팩트 리스트 ───────────────────────── */
   function rowHTML(e) {
-    var open = !!st.open[e.k];
     var wd = dowOf(e.k);
     var wcls = wd === 0 ? 'sun' : (wd === 6 ? 'sat' : '');
     var ago = diffDays(e.k, TODAY);
@@ -1543,13 +1536,12 @@
       }).join('') + '</div>';
     }
 
-    return '<div class="erow' + (open ? ' open' : '') + '" data-k="' + e.k + '">' +
-      '<button type="button" class="ertap" data-exp="' + e.k + '" aria-expanded="' + open + '" aria-label="' + fmtShort(e.k) + ' 기록 자세히 보기">' +
-        '<span class="ertop"><span class="edate">' + fmtShort(e.k) + ' <em class="' + wcls + '">' + WD[wd] + '</em></span>' +
-          tags + '<span class="eago">' + agoT + '</span></span>' +
-        '<span class="ememo">' + memo + '</span>' +
-        '<span class="edetail"><span class="edaily">' + esc(e.daily || '') + '</span></span>' +
-      '</button>' + thumbs + '</div>';
+    return '<div class="erow" data-k="' + e.k + '">' +
+      '<div class="ertop"><span class="edate">' + fmtShort(e.k) + ' <em class="' + wcls + '">' + WD[wd] + '</em></span>' +
+        tags + '<span class="eago">' + agoT + '</span></div>' +
+      '<span class="ememo' + (e.note ? '' : ' none') + '">' + memo + '</span>' +
+      (e.daily ? '<span class="edaily">' + esc(e.daily) + '</span>' : '') +
+      thumbs + '</div>';
   }
 
   function listHTML() {
@@ -1673,7 +1665,6 @@
       x.classList.toggle('on', on);
       x.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    st.open = {};
     refresh();
   });
 
@@ -1684,21 +1675,18 @@
     [].forEach.call($('chips').children, function (x) {
       x.classList.toggle('on', x === b);
     });
-    st.open = {};
     renderList();
   });
 
   $('q').addEventListener('input', function () {
     st.q = this.value.trim();
     $('searchWrap').classList.toggle('has', !!this.value);
-    st.open = {};
     refresh();
   });
   $('qClear').addEventListener('click', function () {
     $('q').value = '';
     st.q = '';
     $('searchWrap').classList.remove('has');
-    st.open = {};
     refresh();
     $('q').focus();
   });
@@ -1709,14 +1697,6 @@
       ev.preventDefault();
       openLb(th.getAttribute('data-lb'), Number(th.getAttribute('data-i')));
       return;
-    }
-    var tap = ev.target.closest('[data-exp]');
-    if (tap) {
-      var k = tap.getAttribute('data-exp');
-      if (st.open[k]) delete st.open[k]; else st.open[k] = 1;
-      var sc = $('hsScroll').scrollTop;
-      $('listcard').innerHTML = listHTML();
-      $('hsScroll').scrollTop = sc;
     }
   });
 
