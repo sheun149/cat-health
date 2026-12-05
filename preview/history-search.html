@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>고양이수첩 · 특이사항·사진 모아보기 시안 v2</title>
+<title>고양이수첩 · 특이사항·사진 모아보기 시안 v3</title>
 <meta name="description" content="달력은 그대로, 사진 있는 날 카메라 표시와 특이사항·사진 모아보기(빈도 요약 + 최신순 리스트) 시안" />
 <meta name="theme-color" content="#F2F4F6" />
 <meta name="color-scheme" content="light" />
@@ -993,7 +993,7 @@
   .grp + .erow, .grp + .erow + .erow{border-top:0;}
   .erow + .erow{border-top:1px solid #F4F6F8;}
   .ertap{display:block; width:100%; min-width:0; text-align:left; padding:0;}
-  .ertop{display:flex; align-items:center; gap:4px; min-width:0;}
+  .ertop{display:flex; align-items:center; gap:4px; min-width:0; overflow:hidden;}
   .edate{flex:0 0 auto; font-size:12px; font-weight:850; letter-spacing:-.03em; color:var(--ink); font-variant-numeric:tabular-nums;}
   .edate em{font-style:normal; font-size:9.5px; font-weight:750; color:#A9B2BC; margin-left:1px; letter-spacing:0;}
   .edate em.sat{color:#6E97CE;}
@@ -1008,17 +1008,15 @@
   .ememo{display:block; margin-top:2px; font-size:11px; font-weight:600; color:#6B7684;
     letter-spacing:-.025em; line-height:1.45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .erow.open .ememo{white-space:normal; overflow:visible; color:var(--ink2);}
-  .edetail{display:none; margin-top:6px;}
+  .edetail{display:none; margin-top:5px;}
   .erow.open .edetail{display:block;}
-  .edaily{display:block; font-size:9.5px; font-weight:650; color:#A9B2BC; letter-spacing:-.02em;}
-  .ephstrip{display:flex; gap:5px; margin-top:7px; flex-wrap:wrap;}
-  .ephstrip .ph{width:40px; height:40px; border-radius:10px; overflow:hidden; background:var(--fill); padding:0;}
-  .ephstrip .ph img{width:100%; height:100%; object-fit:cover; display:block;}
-  .thumbs{display:flex; gap:4px; flex:0 0 auto;}
-  .th{position:relative; width:34px; height:34px; flex:0 0 34px; border-radius:9px; overflow:hidden; background:var(--fill); padding:0;}
+  .edaily{display:block; font-size:9.5px; font-weight:650; color:#A9B2BC; letter-spacing:-.02em; line-height:1.5;}
+  /* 사진은 접지 않고 한 줄에서 최대 3장까지 바로 보여 줘요 (+n 배지 없음) */
+  .thumbs{display:flex; gap:3px; flex:0 0 auto;}
+  .th{position:relative; width:33px; height:33px; flex:0 0 33px; border-radius:9px; overflow:hidden; background:var(--fill); padding:0;
+    box-shadow:inset 0 0 0 1px rgba(25,31,40,.07);}
+  .thumbs.p3 .th{width:31px; height:31px; flex:0 0 31px; border-radius:8px;}
   .th img{width:100%; height:100%; object-fit:cover; display:block;}
-  .th .more{position:absolute; inset:0; display:grid; place-items:center; background:rgba(25,31,40,.52);
-    color:#fff; font-size:9.5px; font-weight:800; letter-spacing:-.02em;}
   .th:active{transform:scale(.94);}
   .hempty{padding:30px 10px 26px; text-align:center;}
   .hempty b{display:block; font-size:12.5px; font-weight:800; color:var(--ink2); letter-spacing:-.03em;}
@@ -1169,7 +1167,7 @@
     { k: '2026-12-05', pee: 4, poop: 2, poopTex: 'normal', eat: 'well', flags: [],
       cats: ['설사·혈변'], sym: ['항문 핏기'], tags: [{ t: '항문 핏기', c: 'red' }],
       note: '대변을 보고 나서 항문에 붉은 핏기가 묻어 있었어요. 물티슈로 닦으니 매끈했고, 그 뒤로는 다시 비치지 않았어요.',
-      photos: [{ src: 'p2', tag: '얼굴' }, { src: 'p0', tag: '화장실' }],
+      photos: [{ src: 'p2', tag: '얼굴' }, { src: 'p1', tag: '변 상태' }, { src: 'p0', tag: '화장실' }],
       daily: '감자 소변 4회 · 맛동산 보통 · 식사 잘 먹음' },
 
     { k: '2026-12-04', pee: 3, poop: 2, poopTex: 'normal', eat: 'well', flags: ['hiding'],
@@ -1215,7 +1213,7 @@
 
     { k: '2026-11-21', pee: 4, poop: 2, poopTex: 'normal', eat: 'well', flags: [],
       cats: [], sym: [], tags: [],
-      note: '', photos: [{ src: 'p0', tag: '화장실' }, { src: 'p3', tag: '밥그릇' }],
+      note: '', photos: [{ src: 'p0', tag: '화장실' }, { src: 'p3', tag: '밥그릇' }, { src: 'p2', tag: '얼굴' }],
       daily: '감자 소변 4회 · 맛동산 보통 · 식사 잘 먹음' },
 
     { k: '2026-11-19', pee: 3, poop: 3, poopTex: 'soft', eat: 'some', flags: [],
@@ -1533,21 +1531,14 @@
 
     var memo = e.note ? esc(e.note) : '특이사항 없이 사진만 남긴 날';
 
+    /* 사진은 행에서 바로, 접지 않고 최대 3장 모두 보여 줘요 */
     var thumbs = '';
     if (e.photos.length) {
-      thumbs = '<div class="thumbs">' + e.photos.slice(0, 2).map(function (p, i) {
-        var more = (i === 1 && e.photos.length > 2) ? '<span class="more">+' + (e.photos.length - 2) + '</span>' : '';
+      var shown = e.photos.slice(0, 3);
+      thumbs = '<div class="thumbs' + (shown.length > 2 ? ' p3' : '') + '">' + shown.map(function (p, i) {
         return '<button type="button" class="th" data-lb="' + e.k + '" data-i="' + i + '" aria-label="' + esc(p.tag) + ' 사진 크게 보기">' +
-          '<img src="' + SRC[p.src] + '" alt="">' + more + '</button>';
-      }).join('') + '</div>';
-    }
-
-    var strip = '';
-    if (open && e.photos.length > 2) {
-      strip = '<span class="ephstrip">' + e.photos.map(function (p, i) {
-        return '<button type="button" class="ph" data-lb="' + e.k + '" data-i="' + i + '" aria-label="' + esc(p.tag) + ' 사진 크게 보기">' +
           '<img src="' + SRC[p.src] + '" alt=""></button>';
-      }).join('') + '</span>';
+      }).join('') + '</div>';
     }
 
     return '<div class="erow' + (open ? ' open' : '') + '" data-k="' + e.k + '">' +
@@ -1555,7 +1546,7 @@
         '<span class="ertop"><span class="edate">' + fmtShort(e.k) + ' <em class="' + wcls + '">' + WD[wd] + '</em></span>' +
           tags + '<span class="eago">' + agoT + '</span></span>' +
         '<span class="ememo">' + memo + '</span>' +
-        '<span class="edetail"><span class="edaily">' + esc(e.daily || '') + '</span>' + strip + '</span>' +
+        '<span class="edetail"><span class="edaily">' + esc(e.daily || '') + '</span></span>' +
       '</button>' + thumbs + '</div>';
   }
 
