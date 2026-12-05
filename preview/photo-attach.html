@@ -1423,7 +1423,11 @@ function potato(big) {
       if (opt === v) return;
       opt = v;
       render();
-      window.scrollTo({ top: Math.max(0, $('app').getBoundingClientRect().top + window.scrollY - 132), behavior: 'smooth' });
+      /* 시안을 바꾸면 사진 부분이 화면에 오도록 (탭 바는 위에 붙어 있음) */
+      var bar = document.querySelector('.pv-bar');
+      var y = $('flagCard').getBoundingClientRect().top + window.scrollY - bar.getBoundingClientRect().height - 8;
+      try { window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: 'smooth' }); }
+      catch (e) { window.scrollTo(0, Math.max(0, Math.round(y))); }
     } else if (act === 'add') {
       if (PH.length >= MAX) { toast('사진은 하루 ' + MAX + '장까지예요'); return; }
       openPicker();
