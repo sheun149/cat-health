@@ -1011,7 +1011,7 @@ body{background:#E9ECEF;}
 .pickgrid .phtag{left:3px; bottom:3px; height:16px; padding:0 4px; font-size:8px;}
 
 .pv-foot{
-  max-width:460px; margin:0 auto; padding:16px 24px calc(96px + env(safe-area-inset-bottom));
+  max-width:460px; margin:0 auto; padding:16px 24px calc(206px + env(safe-area-inset-bottom));
   font-size:10.5px; font-weight:600; color:#98A2AE; line-height:1.7; text-align:center; word-break:keep-all;
 }
 .pv-foot b{color:#6B7684; font-weight:800;}
@@ -1349,7 +1349,7 @@ function potato(big) {
       var inner = x
         ? (x.fl ? '<span class="fl">' + x.fl + '</span>' : '<span class="gdash">·</span>') +
           (x.note ? '<span class="memo-dot" aria-hidden="true"></span>' : '') +
-          (x.cam && PH.length ? '<span class="cam">' + CAMSVG + '</span>' : '')
+          (x.cam && (d === 5 ? PH.length > 0 : true) ? '<span class="cam">' + CAMSVG + '</span>' : '')
         : '<span class="gdash">·</span>';
       rFlag += calCell(rec + dayCls + issueCls, inner, '12월 ' + d + '일 특이사항');
     }
