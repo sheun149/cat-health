@@ -1015,7 +1015,9 @@
   .thumbs{display:flex; gap:3px; flex:0 0 auto;}
   .th{position:relative; width:33px; height:33px; flex:0 0 33px; border-radius:9px; overflow:hidden; background:var(--fill); padding:0;
     box-shadow:inset 0 0 0 1px rgba(25,31,40,.07);}
-  .thumbs.p3 .th{width:31px; height:31px; flex:0 0 31px; border-radius:8px;}
+  .thumbs.p3{gap:2px;}
+  .erow.open{align-items:start;}
+  .erow.open .thumbs{margin-top:1px;}
   .th img{width:100%; height:100%; object-fit:cover; display:block;}
   .th:active{transform:scale(.94);}
   .hempty{padding:30px 10px 26px; text-align:center;}
