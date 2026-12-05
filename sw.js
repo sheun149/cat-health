@@ -2,8 +2,9 @@
    - 화면(HTML)은 네트워크 우선 → 새로 배포하면 바로 반영, 오프라인일 때만 캐시
    - 아이콘·매니페스트는 캐시 우선 → 두 번째부터 빠르게
    - 캐시 이름의 버전을 올리면 예전 캐시는 자동 삭제
+   - /preview/ 시안 페이지는 캐시하지 않고 그대로 통과 (앱 화면 캐시를 덮지 않게)
    - Supabase 등 외부 요청은 손대지 않고 그대로 통과 */
-var VERSION = 'cat-health-2026-12-04-v2';   /* v2: 방울이 얼굴 스티커 재제작 배포 */
+var VERSION = 'cat-health-2026-12-05-v3';   /* v3: 사진 첨부 · 특이사항 사진 모아보기 배포 */
 var CORE = [
   './',
   './index.html',
@@ -39,12 +40,19 @@ self.addEventListener('fetch', function(e){
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
+  /* 시안 미리보기 페이지는 서비스 워커가 가로채지 않습니다 */
+  if (url.pathname.indexOf('/preview/') >= 0) return;
+
   var isPage = req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0;
   if (isPage){
+    /* 앱 본체(루트·index.html)만 오프라인 사본으로 저장 */
+    var isAppShell = /\/$/.test(url.pathname) || /\/index\.html$/.test(url.pathname);
     e.respondWith(
       fetch(req).then(function(res){
-        var copy = res.clone();
-        caches.open(VERSION).then(function(c){ c.put('./index.html', copy); });
+        if (isAppShell){
+          var copy = res.clone();
+          caches.open(VERSION).then(function(c){ c.put('./index.html', copy); });
+        }
         return res;
       }).catch(function(){
         return caches.match(req).then(function(hit){ return hit || caches.match('./index.html'); });
