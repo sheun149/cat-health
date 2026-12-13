@@ -767,12 +767,18 @@ def main():
         page.set_viewport_size({"width": 390, "height": 844})
         page.wait_for_timeout(250)
         manifest_url = page.get_attribute('link[rel="manifest"]', "href")
-        manifest = json.loads(base64.b64decode(manifest_url.split("base64,")[1]).decode("utf-8"))
+        # 2026-12-04~ 매니페스트·아이콘은 실제 파일 — data URL이면 풀고, 파일이면 그대로 읽어요
+        if manifest_url.startswith("data:"):
+            manifest = json.loads(base64.b64decode(manifest_url.split("base64,")[1]).decode("utf-8"))
+        else:
+            manifest = json.loads((ROOT / manifest_url.split("?")[0].lstrip("./")).read_text(encoding="utf-8"))
         check("PWA · standalone", manifest["display"] == "standalone")
-        check("PWA · 아이콘 내장", manifest["icons"][0]["src"].startswith("data:image/png;base64,"))
+        check("PWA · 아이콘 512", any(str(i.get("src", "")).endswith("icon-512.png") for i in manifest["icons"]),
+              [i.get("src") for i in manifest["icons"]])
         check("PWA · 테마 컬러", page.get_attribute('meta[name="theme-color"]', "content") == "#F2F4F6",
               page.get_attribute('meta[name="theme-color"]', "content"))
-        check("PWA · 애플 터치 아이콘", page.get_attribute('link[rel="apple-touch-icon"]', "href").startswith("data:image/png;base64,"))
+        check("PWA · 애플 터치 아이콘", "icon-180.png" in (page.get_attribute('link[rel="apple-touch-icon"]', "href") or ""),
+              page.get_attribute('link[rel="apple-touch-icon"]', "href"))
         external += [u for u in reqs if not u.startswith(URL)]
         check("외부 요청 0건(미설정 상태)", len(external) == 0, external)
 
