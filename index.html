@@ -1541,6 +1541,23 @@
       !(e.photos && e.photos.length);
   }
   function isLoose(e) { return e.poopTex === 'soft' || e.poopTex === 'watery' || e.poopTex === 'blood'; }
+  /* 대변 상태 — 양만 기록하고 상태를 누르지 않았으면 '정상'으로 봅니다.
+     양이 '없음'이거나 아예 미기록이면 정상으로 치지 않습니다.
+     저장값(e.poopTex)은 그대로 두고 화면에서만 계산해요 (기존 기록·공유 스키마 호환) */
+  function stoolKey(e) {
+    var k = e.poopTex || (e.poop && e.poop !== 'none' ? 'normal' : null);
+    if (!k) return null;
+    if (k === 'normal' && e.poop === 'none') return null; /* 양 '없음'에는 정상으로 치지 않아요 */
+    return k;
+  }
+  function stoolLabel(e) { var k = stoolKey(e); return k ? lab(STOOL, k) : ''; }
+  function stoolShort(e) { var k = stoolKey(e); return k ? shortLab(STOOL, k) : ''; }
+  function poopText(e) {
+    var lv = e.poop != null ? lab(LEVELS, e.poop) : '';
+    var st = stoolLabel(e);
+    if (lv && st) return lv + ' · ' + st;
+    return lv || st;
+  }
   function hasIssue(e) { return activeFlags(e).length > 0 || e.poopTex === 'watery' || e.poopTex === 'blood'; }
   function completion(e) {
     var done = 0;
@@ -1572,7 +1589,7 @@
   function bubbleFacts(e) {
     var bits = [];
     if (peeTotal(e) > 0) bits.push('감자 ' + peeTotal(e) + '개');
-    if (e.poop) bits.push('맛동산 ' + lab(LEVELS, e.poop));
+    if (e.poop) bits.push('맛동산 ' + poopText(e));
     if (!bits.length && e.eat) bits.push('식사 ' + lab(EAT, e.eat));
     return bits.join(' · ') || '기록을 남겼어요';
   }
@@ -1580,7 +1597,7 @@
   function summaryShort(e) {
     var bits = [];
     if (peeTotal(e) > 0) bits.push('감자 ' + peeTotal(e) + '개');
-    if (e.poop) bits.push('맛동산 ' + lab(LEVELS, e.poop));
+    if (e.poop) bits.push('맛동산 ' + poopText(e));
     if (e.eat) bits.push('식사 ' + lab(EAT, e.eat));
     return bits.join(' · ');
   }
@@ -2137,8 +2154,9 @@
     var poopChips = LEVELS.map(function (l) {
       return chipBtn('poop', l.k, l.l, e.poop === l.k, 'blue');
     }).join('');
+    var stoolNow = stoolKey(e);
     var stoolChips = STOOL.map(function (t) {
-      return chipBtn('poopTex', t.k, t.l, e.poopTex === t.k, t.tone);
+      return chipBtn('poopTex', t.k, t.l, stoolNow === t.k, t.tone);
     }).join('');
     var eatSeg = EAT.map(function (x) { return segBtn('eat', x.k, x.l, e.eat === x.k, x.tone); }).join('');
     var flagChips = FLAGS.map(function (f) {
@@ -2169,7 +2187,7 @@
       '<section class="card">' +
         '<div class="card-hd"><div><div class="card-title"><span class="dot mint"></span>맛동산</div>' +
           '<div class="card-sub">대변 양과 상태를 함께</div></div>' +
-          '<span class="pill ' + (isLoose(e) ? 'warn' : 'good') + '">' + (e.poopTex ? lab(STOOL, e.poopTex) : (e.poop ? '기록됨' : '아직')) + '</span></div>' +
+          '<span class="pill ' + (isLoose(e) ? 'warn' : 'good') + '">' + (poopText(e) || '아직') + '</span></div>' +
         '<div class="rowline"><span class="ricon b">' + poopMini(15) + '</span><span class="name">양</span>' +
           '<div class="chips qty">' + poopChips + '</div></div>' +
         '<div class="rowline"><span class="ricon m">' + I.drop + '</span><span class="name">상태</span>' +
@@ -2434,7 +2452,7 @@
     var rows = days.map(function (d) {
       var e = d.e;
       var poopCell = !d.has ? '<span class="mut">—</span>' : (e.poop == null ? '<span class="mut">—</span>'
-        : '<span class="' + (isLoose(e) ? 'loose' : 'num') + '">' + shortLab(LEVELS, e.poop) + (e.poopTex ? '·' + shortLab(STOOL, e.poopTex) : '') + '</span>');
+        : '<span class="' + (isLoose(e) ? 'loose' : 'num') + '">' + shortLab(LEVELS, e.poop) + (stoolShort(e) ? '·' + stoolShort(e) : '') + '</span>');
       var eatCell = !d.has ? '<span class="mut">—</span>' : (e.eat ? '<span class="num">' + shortLab(EAT, e.eat) + '</span>' : '<span class="mut">—</span>');
       var fl = activeFlags(e);
       var flagCell = fl.length ? '<span class="flagtxt">' + fl.slice(0, 2).map(function (f) { return f.s; }).join(' ') + (fl.length > 2 ? ' +' + (fl.length - 2) : '') + '</span>' : '<span class="mut">—</span>';
@@ -2544,7 +2562,7 @@
           bar = '<span class="bar' + (bcls ? ' ' + bcls : '') + '" style="height:' + (3 + lvl * 3) + 'px"></span>';
         }
       }
-      rowPoop += calCell(k, (hasPoop ? ' rec' : '') + dayCls, bar, lbl + ' 맛동산 ' + (has && e.poop != null ? lab(LEVELS, e.poop) : '기록 없음') + (has && e.poopTex ? ' · ' + lab(STOOL, e.poopTex) : ''));
+      rowPoop += calCell(k, (hasPoop ? ' rec' : '') + dayCls, bar, lbl + ' 맛동산 ' + (has && poopText(e) ? poopText(e) : '기록 없음'));
 
       /* 식사 — ◎ 잘 먹음 · △ 조금 · ✕ 거의 안 먹음 */
       var eatMark = has && e.eat ? EAT_MARK[e.eat] : null;
@@ -2645,7 +2663,7 @@
     var parts = [];
     var pt = peeTotal(e);
     if (pt) parts.push('감자 소변 ' + pt + '회');
-    if (e.poop != null) parts.push('맛동산 ' + lab(LEVELS, e.poop) + (e.poopTex ? ' ' + lab(STOOL, e.poopTex) : ''));
+    if (e.poop != null) parts.push('맛동산 ' + poopText(e));
     if (e.eat) parts.push('식사 ' + lab(EAT, e.eat));
     if (String(e.weight || '').trim()) parts.push('체중 ' + e.weight + 'kg');
     return parts.join(' · ');
