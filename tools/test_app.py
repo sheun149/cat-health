@@ -243,7 +243,7 @@ def main():
         seed_page(page, SEED)
 
         # ── 1. 오늘 화면 ─────────────────────────────────────
-        check("오늘 · 카드 4장", page.locator("#view .card").count() == 4, page.locator("#view .card").count())
+        check("오늘 · 카드 5장", page.locator("#view .card").count() == 5, page.locator("#view .card").count())
         check("오늘 · 헤더 이름", "보리" in page.inner_text(".hd h1"), page.inner_text(".hd h1").replace("\n", " / "))
         check("오늘 · 건강 문구", "아주 건강해요" in page.inner_text(".hd h1"), page.inner_text(".hd h1"))
         check("오늘 · 히어로/말풍선 없음", page.locator(".hero").count() == 0 and page.locator(".bubble").count() == 0,
@@ -1022,7 +1022,7 @@ def main():
                        " localStorage.setItem('cat-health:profile:v1', JSON.stringify(p)); }", [SEED, PROFILE])
         dpage.reload(wait_until="networkidle")
         dpage.wait_for_timeout(500)
-        check("데스크톱 · 카드 4장", dpage.locator("#view .card").count() == 4, dpage.locator("#view .card").count())
+        check("데스크톱 · 카드 5장", dpage.locator("#view .card").count() == 5, dpage.locator("#view .card").count())
         check("데스크톱 · 앱 폭 460 이하", dpage.evaluate("() => document.querySelector('.phone').getBoundingClientRect().width") <= 460)
         dpage.screenshot(path=str(PREVIEW / "final-05-desktop.png"))
         desk.close()

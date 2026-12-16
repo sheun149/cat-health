@@ -7,6 +7,7 @@
 <meta name="description" content="감자·맛동산·식사·특이사항을 하루 한 장으로 기록하고, 남편과 실시간으로 함께 보는 고양이 건강수첩" />
 <meta name="theme-color" content="#F2F4F6" />
 <meta name="color-scheme" content="light" />
+<meta name="app-version" content="2026-12-16-v6" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -330,6 +331,21 @@
   }
   .memo::placeholder{color:#AFB8C2;}
   .memo:focus{border-color:rgba(49,130,246,.5); background:#fff; box-shadow:0 0 0 3px rgba(49,130,246,.1);}
+
+  /* ── 오늘 탭 체중 입력 ─────────────────────────────────────── */
+  .wtrow{gap:8px;}
+  .wtrow .wtinput{
+    flex:1; min-width:0; height:40px; border-radius:12px;
+    border:1px solid var(--line); background:var(--fill2);
+    padding:0 11px; font-size:15px; font-weight:800; letter-spacing:-.02em;
+    color:var(--ink); font-variant-numeric:tabular-nums; outline:none;
+    -webkit-appearance:none; appearance:none;
+    transition:border-color .18s, background .18s, box-shadow .18s;
+  }
+  .wtrow .wtinput::placeholder{color:#AFB8C2; font-weight:650; font-size:12px; letter-spacing:-.03em;}
+  .wtrow .wtinput:focus{border-color:rgba(49,130,246,.5); background:#fff; box-shadow:0 0 0 3px rgba(49,130,246,.1);}
+  .wtrow .wtinput.bad{border-color:rgba(240,68,82,.55); background:#fff;}
+  .wtrow .wtunit{flex:0 0 auto; font-size:12px; font-weight:800; color:var(--sub);}
 
   .savehint{
     display:flex; align-items:center; justify-content:center; gap:5px;
@@ -1574,8 +1590,29 @@
   function weightKeys() {
     return Object.keys(state.entries).filter(function (k) {
       var w = state.entries[k] && state.entries[k].weight;
-      return /^\d{4}-\d{2}-\d{2}$/.test(k) && w != null && String(w).trim() !== '' && isFinite(parseFloat(w));
+      if (w == null || String(w).trim() === '') return false;
+      var n = parseFloat(w);
+      return /^\d{4}-\d{2}-\d{2}$/.test(k) && isFinite(n) && n > 0;
     }).sort().reverse();
+  }
+  /* 그 날짜의 체중 — 비어 있거나 0·잘못된 값이면 미입력으로 봅니다 */
+  function weightOnDay(k) {
+    var e = state.entries[k];
+    var w = e && e.weight != null ? String(e.weight).trim() : '';
+    var n = parseFloat(w);
+    return (w !== '' && isFinite(n) && n > 0) ? w : '';
+  }
+  /* 그 날짜까지(빈 값이면 전체) 가장 최근 체중 기록 — 힌트·프로필 최신 체중용 */
+  function latestWeightValue(untilKey) {
+    var ks = weightKeys();
+    for (var i = 0; i < ks.length; i++) {
+      if (!untilKey || ks[i] <= untilKey) {
+        var w = String(state.entries[ks[i]].weight).trim();
+        var n = parseFloat(w);
+        if (w !== '' && isFinite(n) && n > 0) return w;
+      }
+    }
+    return '';
   }
   function streakDays() {
     var n = 0, d = todayKey(), guard = 0;
@@ -2150,6 +2187,9 @@
     var isT = k === todayKey();
     var a = analysis(k);
     var total = peeTotal(e);
+    var dayW = weightOnDay(k);
+    var recentW = latestWeightValue(k);
+    var wHint = recentW ? '최근 ' + w1(recentW).toFixed(1) + 'kg' : '예: 5.4';
 
     var poopChips = LEVELS.map(function (l) {
       return chipBtn('poop', l.k, l.l, e.poop === l.k, 'blue');
@@ -2201,6 +2241,15 @@
           '<span class="pill ' + (e.eat === 'barely' ? 'warn' : 'good') + '">' + (e.eat === 'barely' ? '조금 걱정' : (e.eat ? '기록됨' : '아직')) + '</span></div>' +
         '<div class="rowline"><span class="ricon a">' + I.bowl + '</span><span class="name">식사</span>' +
           '<div class="seg">' + eatSeg + '</div></div>' +
+      '</section>' +
+
+      '<section class="card" id="todayWeightCard">' +
+        '<div class="card-hd"><div><div class="card-title"><span class="dot mint"></span>체중</div>' +
+          '<div class="card-sub">쟀으면 쓰고, 안 쟀으면 비워 두세요</div></div>' +
+          '<span class="pill' + (dayW ? '' : ' mute') + '" id="todayWeightPill">' + (dayW ? w1(dayW).toFixed(1) + 'kg' : '안 쟀음') + '</span></div>' +
+        '<div class="rowline wtrow"><span class="ricon m">' + I.scale + '</span><span class="name">체중</span>' +
+          '<input class="wtinput" id="todayWeight" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="5" placeholder="' + esc(wHint) + '" value="' + esc(dayW) + '" aria-label="체중 kg">' +
+          '<span class="wtunit">kg</span></div>' +
       '</section>' +
 
       '<section class="card">' +
@@ -2413,7 +2462,7 @@
     }).filter(Boolean);
     if (fl.length) out.push('· 특이: ' + fl.join(', '));
 
-    var ws = days.filter(function (d) { return String(d.e.weight || '').trim() && isFinite(parseFloat(d.e.weight)); });
+    var ws = days.filter(function (d) { var w = parseFloat(d.e.weight); return String(d.e.weight || '').trim() !== '' && isFinite(w) && w > 0; });
     if (ws.length) {
       var last = ws[ws.length - 1], first = ws[0];
       var line = '· 체중: ' + parseFloat(last.e.weight).toFixed(1) + 'kg (' + fmtShort(last.k) + ')';
@@ -2441,7 +2490,7 @@
     var vomit = recs.filter(function (d) { return d.e.flags && d.e.flags.vomit; }).length;
 
     var weightLine = '';
-    var ws = days.filter(function (d) { return String(d.e.weight || '').trim() && isFinite(parseFloat(d.e.weight)); });
+    var ws = days.filter(function (d) { var w = parseFloat(d.e.weight); return String(d.e.weight || '').trim() !== '' && isFinite(w) && w > 0; });
     if (ws.length) {
       var lastW = parseFloat(ws[ws.length - 1].e.weight);
       var wDiff = ws.length > 1 ? lastW - parseFloat(ws[0].e.weight) : 0;
@@ -2482,8 +2531,8 @@
     var series = weightSeries(12);
     var latest = recs.length ? recs[0] : null;
     var delta = series.length > 1 ? w1(w1(series[series.length - 1].w) - w1(series[0].w)) : null;
-    var todayW = String(entry(todayKey()).weight || '').trim();
-    var inputVal = todayW || (latest ? w1(latest.w).toFixed(1) : '');
+    var todayW = weightOnDay(todayKey());
+    var wPh = latest ? '최근 ' + w1(latest.w).toFixed(1) + 'kg' : '오늘 체중';
     var pill = latest ? '<span class="pill">최근 <b>' + w1(latest.w).toFixed(1) + '</b>kg</span>' : '<span class="pill mute">기록 없음</span>';
     return '<section class="card"><div class="card-hd"><div><div class="card-title"><span class="dot mint"></span>체중</div>' +
       '<div class="card-sub">기록할수록 변화가 보여요</div></div>' + pill + '</div>' +
@@ -2493,9 +2542,9 @@
           '<span class="subtle" style="margin-left:auto;margin-bottom:3px">최근 ' + fmtShort(latest.k) + '</span></div>' +
           (series.length >= 2 ? sparkline(series) : '<p class="subtle" style="margin-top:6px">두 번 이상 기록하면 그래프가 그려져요.</p>')
         : '<p class="subtle" style="margin-bottom:6px">아직 체중 기록이 없어요. 오늘 몸무게를 남겨보세요.</p>') +
-      '<div class="wrow"><input class="winput" id="weightInput" type="number" inputmode="decimal" step="0.1" min="0" max="20" placeholder="오늘 체중" value="' + esc(inputVal) + '" aria-label="오늘 체중">' +
+      '<div class="wrow"><input class="winput" id="weightInput" type="number" inputmode="decimal" step="0.1" min="0" max="20" placeholder="' + esc(wPh) + '" value="' + esc(todayW) + '" aria-label="오늘 체중">' +
       '<span class="wunit">kg</span><button type="button" class="btn tint sm" data-act="saveWeight" style="height:44px;padding:0 14px">저장</button></div>' +
-      '<p class="subtle" style="margin-top:7px">저장하면 오늘 기록과 프로필 몸무게에 함께 반영돼요.</p>' +
+      '<p class="subtle" style="margin-top:7px">저장하면 오늘 기록과 프로필에 함께 반영돼요 · 비워 두고 저장하면 지워요.</p>' +
       weightListHTML(recs) + '</section>';
   }
 
@@ -3393,6 +3442,24 @@
       memo.addEventListener('input', function () { update(state.sel, { note: this.value }); });
       memo.addEventListener('blur', function () { if (pendingRender) render(); });
     }
+    var tW = document.getElementById('todayWeight');
+    if (tW) {
+      tW.addEventListener('input', function () {
+        var pw = parseWeightText(this.value);
+        if (pw.invalid) { this.classList.add('bad'); return; }
+        this.classList.remove('bad');
+        applyDayWeight(state.sel, pw.empty ? '' : pw.value);
+        paintTodayWeightPill();
+      });
+      tW.addEventListener('change', function () {
+        var pw = parseWeightText(this.value);
+        if (pw.invalid) toast('체중은 20kg 이하 숫자로 입력해 주세요');
+        render();
+      });
+      tW.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); this.blur(); }
+      });
+    }
     var nameIn = document.getElementById('catName');
     if (nameIn) {
       nameIn.addEventListener('input', function () {
@@ -3426,7 +3493,9 @@
         var rawV = String(this.value).replace(',', '.').trim();
         var v = parseFloat(rawV);
         if (rawV === '' || !isFinite(v) || v <= 0 || v > 20) {
-          state.profile.weight = ''; saveProfile(); render({}); return;
+          if (rawV === '' && weightOnDay(todayKey())) update(todayKey(), { weight: '' });
+          state.profile.weight = latestWeightValue();
+          saveProfile(); render({}); return;
         }
         v = Math.round(v * 100) / 100;
         state.profile.weight = String(v);
@@ -3489,16 +3558,49 @@
     state.sel = next;
     render({ top: true });
   }
+  /* 입력 문자열 → 체중(kg). 빈 칸은 미입력, 숫자가 아니거나 0 이하·20 초과는 무시 */
+  function parseWeightText(raw) {
+    var orig = String(raw == null ? '' : raw).replace(/,/g, '.');
+    var s = orig.replace(/[^0-9.]/g, '');
+    if (s !== orig) return { invalid: true, value: '' };
+    if (s === '' || s === '.') return { empty: true, value: '' };
+    var dot = s.indexOf('.');
+    if (dot >= 0) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
+    var v = parseFloat(s);
+    if (!isFinite(v)) return { empty: true, value: '' };
+    if (v <= 0 || v > 20) return { invalid: true, value: '' };
+    return { empty: false, value: String(Math.round(v * 100) / 100) };
+  }
+  /* 그 날짜 기록의 체중을 바꾸고 프로필 최신 체중까지 맞춥니다 (빈 값이면 지움) */
+  function applyDayWeight(k, val) {
+    var v = val == null ? '' : String(val).trim();
+    var cur = weightOnDay(k);
+    if (v === cur) return;
+    update(k, { weight: v });
+    state.profile.weight = latestWeightValue();
+    saveProfile();
+  }
+  function paintTodayWeightPill() {
+    var pill = document.getElementById('todayWeightPill');
+    if (!pill) return;
+    var w = weightOnDay(state.sel);
+    pill.className = 'pill' + (w ? '' : ' mute');
+    pill.textContent = w ? w1(w).toFixed(1) + 'kg' : '안 쟀음';
+  }
   function saveWeight() {
     var el = document.getElementById('weightInput');
     if (!el) return;
     var raw = String(el.value).replace(',', '.').trim();
+    if (raw === '') {
+      applyDayWeight(todayKey(), '');
+      render();
+      toast('오늘 체중을 비웠어요');
+      return;
+    }
     var v = parseFloat(raw);
-    if (raw === '' || !isFinite(v) || v <= 0 || v > 20) { toast('체중을 0.1 단위로 입력해 주세요'); return; }
+    if (!isFinite(v) || v <= 0 || v > 20) { toast('체중을 0.1 단위로 입력해 주세요'); return; }
     v = Math.round(v * 100) / 100;
-    state.profile.weight = String(v);
-    saveProfile();
-    update(todayKey(), { weight: String(v) });
+    applyDayWeight(todayKey(), String(v));
     render();
     toast('오늘 체중 ' + v + 'kg을 저장했어요');
   }
